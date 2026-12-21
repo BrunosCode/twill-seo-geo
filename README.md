@@ -166,6 +166,8 @@ Switched off, the canonical is the full URL of the request. The checklist shows 
 - in the `indexable_environments` (default `production`), the content of `file` (default `resources/robots/production.txt`);
 - everywhere else, `Disallow: /` for every crawler, so staging sites stay out of search results.
 
+Outside the indexable environments every Laravel response also gets `X-Robots-Tag: noindex` (`noindex_header`): `Disallow` only stops crawling, and a staging URL linked from elsewhere could still be indexed. A header the app sets keeps its directives. Files the web server serves directly (`public/`) don't pass through Laravel: add the header in the web server's staging config if they matter.
+
 Delete `public/robots.txt` if you have one: the web server serves it before Laravel. The checklist flags it.
 
 ```php
@@ -175,6 +177,7 @@ Delete `public/robots.txt` if you have one: the web server serves it before Lara
         'class' => BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature::class,
         'indexable_environments' => ['production'],
         'file' => resource_path('robots/production.txt'),
+        'noindex_header' => true,
     ],
 ],
 ```

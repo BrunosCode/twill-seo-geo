@@ -18,4 +18,9 @@ class RobotsDisabledTest extends TestCase
         $this->assertFalse(Route::has(RobotsFeature::ROUTE));
         $this->get('/robots.txt')->assertNotFound();
     }
+
+    public function test_sends_no_x_robots_tag_when_disabled(): void
+    {
+        $this->get('/robots.txt')->assertHeaderMissing('X-Robots-Tag');
+    }
 }

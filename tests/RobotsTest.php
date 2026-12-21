@@ -2,6 +2,7 @@
 
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsController;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
     $this->robotsFile = sys_get_temp_dir().'/seo_geo_robots_'.uniqid().'.txt';
@@ -41,4 +42,25 @@ it('answers 404 in an indexable environment without its file', function () {
     File::delete($this->robotsFile);
 
     $this->get('/robots.txt')->assertNotFound();
+});
+
+it('sends X-Robots-Tag: noindex outside the indexable environments', function () {
+    $this->get('/robots.txt')->assertHeader('X-Robots-Tag', 'noindex');
+    $this->get('/missing-page')->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex');
+});
+
+it('sends no X-Robots-Tag in an indexable environment', function () {
+    $this->app['env'] = 'production';
+
+    $this->get('/robots.txt')->assertHeaderMissing('X-Robots-Tag');
+});
+
+it('keeps the X-Robots-Tag directives the app sets', function () {
+    Route::get('/with-header', fn () => response('ok')->header('X-Robots-Tag', 'nofollow'));
+
+    expect($this->get('/with-header')->headers->all('x-robots-tag'))->toBe(['nofollow', 'noindex']);
+
+    Route::get('/with-noindex', fn () => response('ok')->header('X-Robots-Tag', 'noindex, nofollow'));
+
+    expect($this->get('/with-noindex')->headers->all('x-robots-tag'))->toBe(['noindex, nofollow']);
 });

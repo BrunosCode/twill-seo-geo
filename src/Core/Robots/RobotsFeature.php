@@ -38,6 +38,11 @@ class RobotsFeature extends BaseFeature
                 is_string($file) && File::exists($file),
                 'Create '.(is_string($file) ? $file : 'the file').' or set seo-geo.features.robots.file.',
             ),
+            Check::that(
+                'Other environments send X-Robots-Tag: noindex',
+                (bool) $this->option('noindex_header', true),
+                'Set seo-geo.features.robots.noindex_header to true, or send the header from the web server.',
+            ),
         ];
     }
 

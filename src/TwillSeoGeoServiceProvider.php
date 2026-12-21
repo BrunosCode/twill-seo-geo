@@ -6,10 +6,12 @@ use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\Robots\NoindexOutsideIndexableEnvironments;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsController;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
@@ -57,10 +59,17 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
 
     protected function registerPublicRoutes(): void
     {
-        if ($this->app->make(FeatureRegistry::class)->isEnabled('robots')) {
-            $this->app->make(Router::class)
-                ->get('robots.txt', RobotsController::class)
-                ->name(RobotsFeature::ROUTE);
+        if (! $this->app->make(FeatureRegistry::class)->isEnabled('robots')) {
+            return;
+        }
+
+        $this->app->make(Router::class)
+            ->get('robots.txt', RobotsController::class)
+            ->name(RobotsFeature::ROUTE);
+
+        // Global, so it also covers the responses outside the web group.
+        if (config('seo-geo.features.robots.noindex_header', true)) {
+            $this->app->make(Kernel::class)->pushMiddleware(NoindexOutsideIndexableEnvironments::class);
         }
     }
 

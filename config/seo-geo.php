@@ -104,6 +104,8 @@ return [
             'indexable_environments' => ['production'],
             // The robots.txt served in those environments.
             'file' => resource_path('robots/production.txt'),
+            // Everywhere else, every response gets X-Robots-Tag: noindex.
+            'noindex_header' => true,
         ],
     ],
 
