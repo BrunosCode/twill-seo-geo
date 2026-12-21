@@ -6,7 +6,9 @@ use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Core\Status\StatusReport;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\ChildTranslatedArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\PlainArticle;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\UntranslatedArticle;
 
 function metaFeature(): MetaFeature
 {
@@ -38,6 +40,17 @@ it('sees a model and repository set up for the SEO fields', function () {
     $report = app(StatusReport::class);
 
     expect($report->coverage(metaFeature(), Article::class))->toBe(Coverage::Implemented);
+});
+
+it('sees a model without translations set up for the SEO fields', function () {
+    expect(app(StatusReport::class)->coverage(metaFeature(), UntranslatedArticle::class))->toBe(Coverage::Implemented);
+});
+
+it('flags a repository whose HandleTranslations runs after the SEO hooks', function () {
+    $checks = byLabel(metaFeature()->modelChecks(ChildTranslatedArticle::class));
+
+    expect($checks['Repository uses HandleSeoMetadata']->passed)->toBeTrue()
+        ->and($checks['The SEO hooks run after HandleTranslations']->passed)->toBeFalse();
 });
 
 it('says what to add to a model without the SEO fields', function () {

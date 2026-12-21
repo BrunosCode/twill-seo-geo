@@ -12,8 +12,8 @@ use LogicException;
 
 /**
  * The repository hooks of HandleSeoMetadata. Do not use this trait directly:
- * HandleSeoMetadata nests it after HandleTranslations so its hooks always run
- * after Twill's, whatever order the repository lists its traits in.
+ * nested in HandleSeoMetadata, its hooks run after the repository's own
+ * traits, HandleTranslations included, whatever order they are listed in.
  *
  * @internal
  */

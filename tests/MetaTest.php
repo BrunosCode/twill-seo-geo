@@ -2,9 +2,11 @@
 
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
-use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\TranslatedArticle;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\ChildTranslatedArticle;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\UntranslatedArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
-use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\TranslatedArticleRepository;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ChildTranslatedArticleRepository;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\UntranslatedArticleRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -177,13 +179,36 @@ it('keeps the og_image crops a model defines', function () {
     expect(array_keys($article->mediasParams['og_image']))->toBe(['square']);
 });
 
-// Pint sorts the traits alphabetically: HandleSeoMetadata ends up before HandleTranslations.
-it('keeps the translated SEO fields when the repository also lists HandleTranslations', function () {
-    $repository = app(TranslatedArticleRepository::class);
-    $repository->update($this->article->id, seoForm(['metadata[title]' => ['en' => 'SEO title']]));
+// ArticleRepository lists HandleSeoMetadata before HandleTranslations, as Pint sorts them.
+it('keeps the translated SEO fields whatever order the repository lists HandleTranslations in', function () {
+    $this->repository->update($this->article->id, seoForm(['metadata[title]' => ['en' => 'SEO title']]));
 
-    $fields = $repository->getFormFields(TranslatedArticle::find($this->article->id));
+    $fields = $this->repository->getFormFields($this->article->fresh());
 
     expect($fields['translations']['metadata[title]']['en'])->toBe('SEO title')
         ->and($fields['translations']['title']['en'])->toBe('Hello');
+});
+
+it('saves the SEO fields of a model without translations', function () {
+    $repository = app(UntranslatedArticleRepository::class);
+    $article = $repository->create([
+        'published' => true,
+        'metadata[title]' => ['en' => 'SEO title'],
+        'metadata[noindex]' => true,
+    ]);
+
+    $fields = $repository->getFormFields(UntranslatedArticle::find($article->id));
+
+    expect($fields['translations']['metadata[title]']['en'])->toBe('SEO title')
+        ->and($fields['metadata']['noindex'])->toBeTrue();
+});
+
+// The checklist flags this setup.
+it('loses the translated SEO fields when HandleTranslations comes from a child class', function () {
+    $repository = app(ChildTranslatedArticleRepository::class);
+    $article = $repository->create(seoForm(['metadata[title]' => ['en' => 'SEO title']]));
+
+    $fields = $repository->getFormFields(ChildTranslatedArticle::find($article->id));
+
+    expect($fields['translations'])->not->toHaveKey('metadata[title]');
 });

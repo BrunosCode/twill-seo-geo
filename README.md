@@ -57,22 +57,27 @@ class Page extends Model
 }
 
 // The repository
+use A17\Twill\Repositories\Behaviors\HandleTranslations;
 use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\HandleSeoMetadata;
 
 class PageRepository extends ModuleRepository
 {
-    use HandleSeoMetadata;
+    use HandleSeoMetadata, HandleTranslations; // HandleTranslations only if the model is translatable
 }
 ```
 
-### HandleSeoMetadata includes HandleTranslations
+### HandleSeoMetadata and HandleTranslations
 
-`HandleSeoMetadata` uses Twill's `HandleTranslations` itself. Its form hook must run after Twill's, which rebuilds the translated form fields and would drop the SEO ones; Twill runs the hooks in trait order, and nesting is the only order that Pint's alphabetical sorting of traits cannot change.
+`HandleSeoMetadata` does not include `HandleTranslations`: the repository lists it, as it already does, only if the model is translatable. A model without translations works too: the SEO fields are translated in `metadata_translations` either way.
 
-- **Translatable model** (the usual case): nothing changes. Listing `HandleTranslations` in the repository too, in any order, is fine.
-- **Model without translations**: use `HandleSeoMetadata` only on models with `HasTranslation` and `$translatedAttributes`. On other models, Twill's admin and save hooks ignore `HandleTranslations`, but `forSlug()` (from `HandleSlugs`) adds the `withActiveTranslations` scope, and the model doesn't have it: the front-end lookup by slug throws `BadMethodCallException`.
-- **The order relies on Laravel's `class_uses_recursive()`**, which lists nested traits after the class's own. The package tests check it, including with `HandleTranslations` listed before or after.
-- **Don't use `SeoMetadataFormHooks` directly**: it is internal, and on its own its hooks can run before Twill's.
+The SEO form hook must run after Twill's `getFormFieldsHandleTranslations`, which rebuilds the translated form fields and would drop the SEO ones. Twill runs the hooks in `class_uses_recursive()` order, which lists nested traits after the class's own: the hook lives in a trait nested in `HandleSeoMetadata`, so it runs after a `HandleTranslations` listed in the same class, before or after `HandleSeoMetadata` (Pint sorts traits alphabetically).
+
+It runs **before** `HandleTranslations`, and the translated SEO fields disappear from the form, when `HandleTranslations` comes from:
+
+- a child class of the repository that uses `HandleSeoMetadata`;
+- another trait, listed with `HandleSeoMetadata`, that includes it.
+
+List `HandleTranslations` in the same class as `HandleSeoMetadata`. The checklist flags the other cases. Don't use `SeoMetadataFormHooks` directly: it is internal.
 
 The form gets the fieldset with the Form Builder or, in a Blade form, with `@seoGeoFields`:
 

@@ -2,11 +2,13 @@
 
 namespace BrunosCode\TwillSeoGeo\Meta;
 
+use A17\Twill\Repositories\Behaviors\HandleTranslations;
 use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
 use BrunosCode\TwillSeoGeo\Core\Status\Check;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
 use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\HandleSeoMetadata;
+use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\SeoMetadataFormHooks;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -70,7 +72,31 @@ class MetaFeature extends BaseFeature
                     ? 'Add '.HandleSeoMetadata::class.' to '.$repository.'.'
                     : 'Repository '.$repository.' not found.',
             ),
+            Check::that(
+                'The SEO hooks run after HandleTranslations',
+                $this->seoHooksRunAfterTranslations($repository),
+                'In '.$repository.', HandleTranslations comes from a child class or another trait, '
+                    .'so it runs after the SEO hooks and drops the translated SEO fields: list it in the class that uses HandleSeoMetadata.',
+            ),
         ];
+    }
+
+    /**
+     * Twill runs the repository hooks in class_uses_recursive() order. The SEO
+     * hooks are nested in HandleSeoMetadata, so they come after the traits the
+     * same class lists, but not after those of a child class or another trait.
+     */
+    protected function seoHooksRunAfterTranslations(string $repository): bool
+    {
+        if (! class_exists($repository)) {
+            return false;
+        }
+
+        $traits = array_values(class_uses_recursive($repository));
+        $hooks = array_search(SeoMetadataFormHooks::class, $traits, true);
+        $translations = array_search(HandleTranslations::class, $traits, true);
+
+        return $translations === false || ($hooks !== false && $hooks > $translations);
     }
 
     /**
