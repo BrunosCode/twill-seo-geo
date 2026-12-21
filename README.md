@@ -197,7 +197,7 @@ class PageRepository extends ModuleRepository
 }
 ```
 
-The URLs are kept in the `sitemap_items` table: saving, publishing (also from the listing), deleting or restoring a record updates its rows. `HandleSitemap`, like `HandleSeoMetadata`, nests its hooks so they run after the repository's own traits, once slugs and translations are saved. A URL that depends on something the record doesn't see (a category renamed, a route changed) is updated by the command, to run at deploy or on a schedule:
+The URLs are kept in the `sitemap_items` table: saving, publishing (also from the listing), duplicating, deleting or restoring a record updates its rows (see [How the sitemap URLs are updated](#how-the-sitemap-urls-are-updated)). `HandleSitemap`, like `HandleSeoMetadata`, nests its hooks so they run after the repository's own traits, once slugs and translations are saved. A URL that depends on something the record doesn't see (a category renamed, a route changed) is updated by the command, to run at deploy or on a schedule:
 
 ```bash
 php artisan seo-geo:sitemap:sync
@@ -216,7 +216,40 @@ public function getSideFieldsets(TwillModelContract $model): Form
 }
 ```
 
-When the URL of a visible page changes, the package fires `BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged` (record, locale, old and new URL). A page that was not visible (unpublished, or not yet in the table) fires nothing.
+### How the sitemap URLs are updated
+
+Every change goes through one step, the **sync** of a record: its rows in `sitemap_items` become equal to its `sitemapUrls()`. What starts it:
+
+| Event | Where | What happens to the record's rows |
+| --- | --- | --- |
+| Create, update (form save) | `HandleSitemap`, after Twill's `afterSave` | sync |
+| Publish switch, bulk publish / unpublish (listing) | `afterUpdateBasic` | sync |
+| Duplicate | `afterDuplicate` | sync of the copy |
+| Delete, bulk delete, force delete | `afterDelete` | all deleted, no event |
+| Restore, bulk restore | `afterRestore` | sync |
+| `seo-geo:sitemap:sync` (deploy, schedule) | command | sync of every record of every `Linkable` model in `seo-geo.models`; rows of records no longer there (deleted outside the repository, soft-deleted) deleted |
+| Editor unpublishes / publishes a URL in **SEO → Sitemap** | listing | only that row's `published`: out of / back in the sitemap, no sync |
+| Record changed without its repository (query, import, `$model->save()`), or a change it doesn't see (category renamed, route changed) | — | nothing until the next sync of the record or the command |
+
+The sync, for each locale:
+
+```mermaid
+flowchart TD
+    A[Sync of a record] --> B{Linkable?}
+    B -- no --> Z[Nothing]
+    B -- yes --> C{Deleted or soft-deleted?}
+    C -- yes --> D[URLs = none]
+    C -- no --> E["URLs = sitemapUrls()<br/>(none if unpublished or noindex)"]
+    D --> F
+    E --> F{For each locale: row and URL}
+    F -- "URL, no row" --> G["Create the row, published<br/>(in the sitemap)"]
+    F -- "row, same URL" --> H[Update last_modified_at]
+    F -- "row, different URL" --> I["Fire SitemapUrlChanged<br/>(old URL, new URL, wasIncluded)"]
+    I --> J["Update URL and last_modified_at<br/>published kept: an editor's choice survives"]
+    F -- "row, no URL any more" --> K["Delete the row<br/>no event"]
+```
+
+`SitemapUrlChanged` (record, locale, old and new URL, `wasIncluded` = the row was in the sitemap) fires only for a URL that was public: the record had a row, so it was visible at its last sync. A page not visible before (unpublished, not published in that locale, new) fires nothing; so does a page that stops being visible, whose rows are deleted: when it comes back with another URL, there is no old URL to follow.
 
 `seo-geo.features.sitemap.source` swaps where the URLs come from (a class implementing `Core\Sitemap\SitemapSource`). The checklist checks the table, the routes, a static `public/sitemap.xml`, and for each model `Linkable` and `HandleSitemap`.
 

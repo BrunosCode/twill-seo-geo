@@ -9,4 +9,4 @@ All notable changes to `twill-seo-geo` will be documented in this file.
 - SEO fields of Twill forms (`HasSeoMetadata`, `HandleSeoMetadata`, `SeoFieldset`, `@seoGeoFields`), on the tables of twill-metadata with Twill translations.
 - Head tags: `<x-seo-geo::head />` with the fallbacks of twill-metadata, site defaults from its Twill settings section, `SetsSeoMetadata` for controllers.
 - Canonical without query string, except the pages after the first and the parameters in `seo-geo.features.canonical.query_parameters`.
-- Sitemap: index and a sitemap per locale with alternates, from the `Linkable` models, kept in `sitemap_items` (`HandleSitemap`, `seo-geo:sitemap:sync`), listed in SEO → Sitemap, `UrlsFieldset` for the record's form, `SitemapUrlChanged` event.
+- Sitemap: index and a sitemap per locale with alternates, from the `Linkable` models, kept in `sitemap_items` (`HandleSitemap` on save, publish, duplicate, delete and restore; `seo-geo:sitemap:sync`), listed in SEO → Sitemap, `UrlsFieldset` for the record's form, `SitemapUrlChanged` event.

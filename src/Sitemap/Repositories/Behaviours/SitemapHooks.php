@@ -24,6 +24,12 @@ trait SitemapHooks
         $this->syncSitemap($object);
     }
 
+    /** Twill's duplicate saves the copy without afterSave. */
+    public function afterDuplicateSitemapHooks(TwillModelContract $old, TwillModelContract $new): void
+    {
+        $this->syncSitemap($new);
+    }
+
     public function afterRestoreSitemapHooks(TwillModelContract $object): void
     {
         $this->syncSitemap($object);

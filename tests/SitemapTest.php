@@ -73,6 +73,14 @@ it('removes the URLs of a deleted record and adds them back on restore', functio
     expect(sitemapUrls())->toHaveCount(2);
 });
 
+it('adds the URLs of a duplicate', function () {
+    $article = $this->repository->create(bothLocales());
+
+    $copy = $this->repository->duplicate($article->id);
+
+    expect(SitemapItem::query()->of($copy)->pluck('locale')->sort()->values()->all())->toBe(['en', 'it']);
+});
+
 it('tells when the URL of a visible page changes', function () {
     Event::fake([SitemapUrlChanged::class]);
     $article = $this->repository->create(bothLocales());
