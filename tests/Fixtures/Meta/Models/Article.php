@@ -5,9 +5,10 @@ namespace BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models;
 use A17\Twill\Models\Behaviors\HasMedias;
 use A17\Twill\Models\Behaviors\HasTranslation;
 use A17\Twill\Models\Model;
+use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 
-class Article extends Model
+class Article extends Model implements ProvidesSeoData
 {
     use HasMedias, HasSeoMetadata, HasTranslation;
 

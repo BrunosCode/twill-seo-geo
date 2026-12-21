@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms and `robots.txt`. Planned: rendering the head tags, canonical, sitemaps, structured data, hreflang, publication dates, llms.txt.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags and `robots.txt`. Planned: canonical without query strings, sitemaps, structured data, hreflang, publication dates, llms.txt.
 
 ## Requirements
 
@@ -45,9 +45,10 @@ The package migration creates `metadata` and `metadata_translations` only when t
 ```php
 // The model
 use A17\Twill\Models\Behaviors\HasMedias;
+use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 
-class Page extends Model
+class Page extends Model implements ProvidesSeoData // for the head tags
 {
     use HasMedias, HasSeoMetadata, HasTranslation;
 
@@ -91,6 +92,54 @@ public function getForm(TwillModelContract $model): Form
 ```
 
 The options of the Open Graph type and card type selects and the og_image crops are in `seo-geo.features.meta`. The checklist checks the tables and, for each model in `seo-geo.models`, the model and repository traits and the og_image role.
+
+## Head tags
+
+`<x-seo-geo::head />` prints, in the layout's `<head>`, the title, description, canonical, robots, Open Graph and X (Twitter) tags of the page. The front-end controller tells it the page:
+
+```php
+use BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours\SetsSeoMetadata;
+
+class PageController extends Controller
+{
+    use SetsSeoMetadata; // the same setMetadata() as twill-metadata's SetsMetadata
+
+    public function show(Page $page)
+    {
+        $this->setMetadata($page); // or app(SeoContext::class)->for($page)
+
+        return view('page', ['page' => $page]);
+    }
+}
+```
+
+Any object implementing `ProvidesSeoData` works; for a page without a model, `app(SeoContext::class)->set(new SeoData(title: ...))`.
+
+**Fallbacks**, as in twill-metadata:
+
+- Title: the meta title, else the model's `title` column, a separator (` - `) and the site name.
+- Description: the meta description, else nothing (`fallbacks.description` can name a column).
+- Open Graph title and description: the meta ones. Type and card: the model's `metadataDefaultOgType` and `metadataDefaultCardType`, else `website` and no card.
+- Image: the og_image, else the image of the `og_image` fallback (`['role' => ..., 'crop' => ...]`), else the model's first image, else the first image of its blocks, else the site's default image.
+- Canonical: the field, else the current URL without query string.
+
+A model changes its fallbacks with a `$metadataFallbacks` property, merged with `seo-geo.features.meta.fallbacks`.
+
+**Site name, default image and X handle** come from the Twill settings section of twill-metadata, `seo.metadata` (`site_title`, `default_social_image`, `site_twitter`). An app moving from twill-metadata keeps its settings; to create the section, register the `seo` settings group and add `resources/views/twill/settings/seo/metadata.blade.php`:
+
+```blade
+@twillBlockTitle('SEO')
+@twillBlockIcon('text')
+@twillBlockGroup('app')
+
+@seoGeoSettings
+```
+
+Without the section, or with a value left empty, they come from `seo-geo.features.head` (`site_name`, else `app.name`; `default_image`; `twitter_site`), a string or an array keyed by locale. `site_defaults` swaps the class that reads them.
+
+**Differences from twill-metadata and SEOTools**, to check when comparing the `<head>` before and after the switch: `og:type` prints the value (`website`) instead of the label (`Website`); `og:site_name`, `twitter:card` and `twitter:site` are printed when set.
+
+The checklist checks that the site name and default image are set and that each model implements `ProvidesSeoData`. It cannot see the layout or the controllers.
 
 ## robots.txt
 

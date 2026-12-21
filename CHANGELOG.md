@@ -7,3 +7,4 @@ All notable changes to `twill-seo-geo` will be documented in this file.
 - SEO checklist in the admin (SEO → Checklist): the features in `seo-geo.features` with their checks, and which per-model features the models in `seo-geo.models` implement.
 - `/robots.txt`: the project's file in the indexable environments, `Disallow: /` everywhere else.
 - SEO fields of Twill forms (`HasSeoMetadata`, `HandleSeoMetadata`, `SeoFieldset`, `@seoGeoFields`), on the tables of twill-metadata with Twill translations.
+- Head tags: `<x-seo-geo::head />` with the fallbacks of twill-metadata, site defaults from its Twill settings section, `SetsSeoMetadata` for controllers.

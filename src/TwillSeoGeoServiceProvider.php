@@ -2,6 +2,9 @@
 
 namespace BrunosCode\TwillSeoGeo;
 
+use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
+use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsController;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
@@ -26,6 +29,12 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             });
     }
 
+    public function packageRegistered(): void
+    {
+        $this->app->scoped(SiteDefaults::class, fn ($app) => $app->make(config('seo-geo.features.head.site_defaults', ConfigSiteDefaults::class)));
+        $this->app->scoped(SeoContext::class);
+    }
+
     public function packageBooted(): void
     {
         // Twill's way, as in twill-translation-handler: the migrations run
@@ -33,6 +42,8 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         Blade::include('twill-seo-geo::fields.metadata', 'seoGeoFields');
+        Blade::include('twill-seo-geo::fields.settings', 'seoGeoSettings');
+        Blade::componentNamespace('BrunosCode\\TwillSeoGeo\\Core\\View\\Components', 'seo-geo');
 
         $this->registerPublicRoutes();
         $this->registerAdminRoutes();

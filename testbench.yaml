@@ -30,3 +30,5 @@ workbench:
   sync:
     - from: config/seo-geo.php
       to: config/seo-geo.php
+    - from: workbench/resources/views/twill/settings/seo
+      to: resources/views/twill/settings/seo

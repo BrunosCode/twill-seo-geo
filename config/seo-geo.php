@@ -1,7 +1,9 @@
 <?php
 
+use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
+use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 
 // config for BrunosCode/TwillSeoGeo
 
@@ -53,6 +55,31 @@ return [
                     ],
                 ],
             ],
+            // What an empty field falls back to, as in twill-metadata: a
+            // column of the model (false for none). og_image takes a media
+            // ['role' => ..., 'crop' => ...]. A model overrides these with
+            // its $metadataFallbacks property.
+            'fallbacks' => [
+                'title' => 'title',
+                'description' => false,
+            ],
+        ],
+
+        // The SEO tags of the <head>: <x-seo-geo::head /> in the layout.
+        'head' => [
+            'enabled' => true,
+            'class' => HeadFeature::class,
+            // Where the site name, default image and X handle come from: by
+            // default the Twill settings section of twill-metadata, falling
+            // back to the values below. A string, or an array keyed by locale;
+            // an empty site_name uses app.name.
+            'site_defaults' => TwillSettingsSiteDefaults::class,
+            'settings_section' => 'seo.metadata',
+            'site_name' => null,
+            'default_image' => null,
+            'twitter_site' => null,
+            // Between the page title and the site name, when the title falls back.
+            'title_separator' => ' - ',
         ],
 
         'robots' => [
