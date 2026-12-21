@@ -7,6 +7,7 @@ use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
@@ -27,6 +28,12 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        // Twill's way, as in twill-translation-handler: the migrations run
+        // with the app's, no publishing needed.
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+
+        Blade::include('twill-seo-geo::fields.metadata', 'seoGeoFields');
+
         $this->registerPublicRoutes();
         $this->registerAdminRoutes();
 

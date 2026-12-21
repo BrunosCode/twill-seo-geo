@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist and `robots.txt`. Planned: meta and Open Graph fields, canonical, sitemaps, structured data, hreflang, publication dates, llms.txt.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms and `robots.txt`. Planned: rendering the head tags, canonical, sitemaps, structured data, hreflang, publication dates, llms.txt.
 
 ## Requirements
 
@@ -35,6 +35,50 @@ The admin page **SEO → Checklist** (`/admin/seo/status`) runs the checks of ev
 ```
 
 Set `legacy-twill-navigation` to `false` if your app builds its navigation with `TwillNavigation`: the page stays at the route `twill.seo.status.index` (your admin route prefix).
+
+## SEO fields
+
+Title, description, noindex/nofollow, canonical, Open Graph and Twitter card for each model, edited in its Twill form. The tables and the field names are those of [twill-metadata](https://github.com/cwsdigital/twill-metadata): an app moving from it keeps its data and its forms. The translated fields are Twill translations (`metadata_translations`), active in the same languages as the model.
+
+The package migration creates `metadata` and `metadata_translations` only when they don't exist yet.
+
+```php
+// The model
+use A17\Twill\Models\Behaviors\HasMedias;
+use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
+
+class Page extends Model
+{
+    use HasMedias, HasSeoMetadata, HasTranslation;
+
+    public $mediasParams = [/* ... */]; // HasSeoMetadata adds the og_image role
+
+    public $metadataDefaultOgType = 'article'; // optional
+}
+
+// The repository
+use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\HandleSeoMetadata;
+
+class PageRepository extends ModuleRepository
+{
+    use HandleSeoMetadata;
+}
+```
+
+`HandleSeoMetadata` brings Twill's `HandleTranslations` with it and runs its hooks after it, so listing `HandleTranslations` too, in any order, is fine.
+
+The form gets the fieldset with the Form Builder or, in a Blade form, with `@seoGeoFields`:
+
+```php
+use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
+
+public function getForm(TwillModelContract $model): Form
+{
+    return parent::getForm($model)->addFieldset(SeoFieldset::make());
+}
+```
+
+The options of the Open Graph type and card type selects and the og_image crops are in `seo-geo.features.meta`. The checklist checks the tables and, for each model in `seo-geo.models`, the model and repository traits and the og_image role.
 
 ## robots.txt
 

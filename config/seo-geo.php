@@ -1,6 +1,7 @@
 <?php
 
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
+use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 
 // config for BrunosCode/TwillSeoGeo
 
@@ -25,6 +26,35 @@ return [
     | admin lists the features in this order.
     */
     'features' => [
+        // SEO fields per model, in the metadata tables of twill-metadata.
+        'meta' => [
+            'enabled' => true,
+            'class' => MetaFeature::class,
+            'og_type_options' => [
+                ['value' => 'website', 'label' => 'Website'],
+                ['value' => 'article', 'label' => 'Article'],
+                ['value' => 'book', 'label' => 'Book'],
+                ['value' => 'profile', 'label' => 'Profile'],
+            ],
+            'card_type_options' => [
+                ['value' => 'summary', 'label' => 'Summary'],
+                ['value' => 'summary_large_image', 'label' => 'Summary with Large Image'],
+                ['value' => 'app', 'label' => 'App'],
+                ['value' => 'player', 'label' => 'Player'],
+            ],
+            // Crops of the og_image media role, added to the $mediasParams of
+            // every model with HasSeoMetadata (a model can define its own).
+            'og_image_crops' => [
+                'default' => [
+                    [
+                        'name' => 'default',
+                        'ratio' => 1.91 / 1,
+                        'minValues' => ['width' => 1200, 'height' => 627],
+                    ],
+                ],
+            ],
+        ],
+
         'robots' => [
             'enabled' => true,
             'class' => RobotsFeature::class,

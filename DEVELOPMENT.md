@@ -36,6 +36,8 @@ php vendor/bin/testbench <command>   # artisan in the workbench
 
 Tests render the admin pages with a stand-in for Twill's layout (`tests/Fixtures/views`), because the real one needs the built Twill assets.
 
+PHPStan also analyses `tests/Fixtures`: it checks a trait only in the context of the classes that use it, and the package's repository traits are used only there.
+
 ## Dependencies
 
 `composer.lock` is not committed. Never install a release younger than 7 days: start from a lock whose versions are older (for example the one of TwillTranslationHandler) and update single packages.
