@@ -1,0 +1,37 @@
+<?php
+
+namespace BrunosCode\TwillSeoGeo\Core\Status;
+
+/**
+ * A feature of the package, as the SEO checklist sees it.
+ *
+ * Features are listed in config('seo-geo.features'): each entry names its
+ * class, so a project can swap one for its own implementation.
+ */
+interface Feature
+{
+    /** The key of the feature in config('seo-geo.features'). */
+    public function key(): string;
+
+    public function label(): string;
+
+    public function isEnabled(): bool;
+
+    /**
+     * Site-wide checks, run only when the feature is enabled.
+     *
+     * @return list<Check>
+     */
+    public function checks(): array;
+
+    /** Whether the feature is implemented per model (meta fields, sitemap entries...). */
+    public function appliesToModels(): bool;
+
+    /**
+     * Checks for one of the models in config('seo-geo.models').
+     *
+     * @param  class-string  $model
+     * @return list<Check>
+     */
+    public function modelChecks(string $model): array;
+}

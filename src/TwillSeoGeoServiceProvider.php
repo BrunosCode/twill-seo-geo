@@ -1,0 +1,85 @@
+<?php
+
+namespace BrunosCode\TwillSeoGeo;
+
+use BrunosCode\TwillSeoGeo\Core\Robots\RobotsController;
+use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
+use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Config;
+use Spatie\LaravelPackageTools\Commands\InstallCommand;
+use Spatie\LaravelPackageTools\Package;
+use Spatie\LaravelPackageTools\PackageServiceProvider;
+
+class TwillSeoGeoServiceProvider extends PackageServiceProvider
+{
+    public function configurePackage(Package $package): void
+    {
+        $package
+            ->name('twill-seo-geo')
+            ->hasConfigFile('seo-geo')
+            ->hasViews()
+            ->hasInstallCommand(function (InstallCommand $command) {
+                $command->publishConfigFile();
+            });
+    }
+
+    public function packageBooted(): void
+    {
+        $this->registerPublicRoutes();
+        $this->registerAdminRoutes();
+
+        if (config('seo-geo.legacy-twill-navigation', true)) {
+            $this->registerNavigation();
+        }
+    }
+
+    protected function registerPublicRoutes(): void
+    {
+        if ($this->app->make(FeatureRegistry::class)->isEnabled('robots')) {
+            $this->app->make(Router::class)
+                ->get('robots.txt', RobotsController::class)
+                ->name(RobotsFeature::ROUTE);
+        }
+    }
+
+    protected function registerAdminRoutes(): void
+    {
+        $groupConfig = [
+            'middleware' => [
+                config('twill.admin_middleware_group', 'web'),
+                'twill_auth:twill_users',
+            ],
+            'prefix' => config('twill.admin_app_path', ''),
+            'as' => config('twill.admin_route_name_prefix', 'admin.'),
+        ];
+
+        if ($domain = config('twill.admin_app_url')) {
+            $groupConfig['domain'] = $domain;
+        }
+
+        $this->app->make(Router::class)->group($groupConfig, function (Router $router) {
+            $router->get('seo/status', SeoStatusController::class)->name('seo.status.index');
+        });
+    }
+
+    protected function registerNavigation(): void
+    {
+        $prefix = config('twill.admin_route_name_prefix', 'admin.');
+        $config = Config::get('twill-navigation', []);
+
+        $config['seo'] = [
+            'title' => 'SEO',
+            'route' => $prefix.'seo.status.index',
+            'primary_navigation' => [
+                'status' => [
+                    'title' => 'Checklist',
+                    'route' => $prefix.'seo.status.index',
+                ],
+            ],
+        ];
+
+        Config::set('twill-navigation', $config);
+    }
+}

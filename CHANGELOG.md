@@ -1,0 +1,8 @@
+# Changelog
+
+All notable changes to `twill-seo-geo` will be documented in this file.
+
+## Unreleased
+
+- SEO checklist in the admin (SEO → Checklist): the features in `seo-geo.features` with their checks, and which per-model features the models in `seo-geo.models` implement.
+- `/robots.txt`: the project's file in the indexable environments, `Disallow: /` everywhere else.

@@ -1,0 +1,32 @@
+env:
+  - ADMIN_APP_URL=
+  - ADMIN_APP_PATH=admin
+
+providers:
+  - Workbench\App\Providers\WorkbenchServiceProvider
+  - BrunosCode\TwillSeoGeo\TwillSeoGeoServiceProvider
+
+migrations:
+  - workbench/database/migrations
+
+workbench:
+  start: '/'
+  install: true
+  discovers:
+    web: true
+    api: false
+    commands: false
+    components: false
+    views: false
+  build:
+    - asset-publish
+    - create-sqlite-db
+    - db-wipe
+    - migrate-fresh:
+        --seed: true
+        --seeder: Workbench\Database\Seeders\DatabaseSeeder
+  assets:
+    - laravel-assets
+  sync:
+    - from: config/seo-geo.php
+      to: config/seo-geo.php
