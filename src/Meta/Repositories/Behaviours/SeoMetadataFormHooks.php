@@ -20,6 +20,27 @@ use LogicException;
 trait SeoMetadataFormHooks
 {
     /**
+     * The metadata[...] fields are not the model's: without this, a model with
+     * $guarded = [] (or a seeder, which unguards) would write them as columns.
+     * afterSaveOriginalData still gets them, from the fields as sent.
+     */
+    public function prepareFieldsBeforeCreateSeoMetadataFormHooks(array $fields): array
+    {
+        foreach (array_keys($fields) as $key) {
+            if (is_string($key) && str_starts_with($key, 'metadata[')) {
+                unset($fields[$key]);
+            }
+        }
+
+        return $fields;
+    }
+
+    public function prepareFieldsBeforeSaveSeoMetadataFormHooks(?TwillModelContract $object, array $fields): array
+    {
+        return $this->prepareFieldsBeforeCreateSeoMetadataFormHooks($fields);
+    }
+
+    /**
      * Runs on the fields as the form sent them: by afterSave, HandleTranslations
      * has already removed the model's `languages`.
      */

@@ -7,6 +7,7 @@ use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\UntranslatedArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ChildTranslatedArticleRepository;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\UntranslatedArticleRepository;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -211,4 +212,19 @@ it('loses the translated SEO fields when HandleTranslations comes from a child c
     $fields = $repository->getFormFields(ChildTranslatedArticle::find($article->id));
 
     expect($fields['translations'])->not->toHaveKey('metadata[title]');
+});
+
+// Seeders unguard the models, and so does $guarded = [].
+it('does not write the SEO fields as columns of an unguarded model', function () {
+    $article = Model::unguarded(
+        fn () => $this->repository->create(seoForm(['metadata[title]' => ['en' => 'SEO title']])),
+    );
+
+    expect($article->metadata->translate('en')->title)->toBe('SEO title');
+
+    Model::unguarded(
+        fn () => $this->repository->update($article->id, seoForm(['metadata[title]' => ['en' => 'New title']])),
+    );
+
+    expect($article->fresh()->metadata->translate('en')->title)->toBe('New title');
 });

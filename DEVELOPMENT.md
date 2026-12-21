@@ -22,6 +22,8 @@ composer serve
 
 The admin is at `http://localhost:8000/admin`, credentials `test@test.test` / `test@test.test`. The SEO checklist is at `/admin/seo/status`.
 
+The workbench has a demo module, **Pages** (`workbench/app`), with the SEO fieldset: the seeder creates a page with SEO fields and one without. Its namespace is `Workbench\App` (`twill.namespace`), and `WorkbenchServiceProvider` registers its routes (`workbench/routes/twill.php`) and navigation, because Twill looks for them in the app.
+
 To reset the database, delete `vendor/orchestra/testbench-core/laravel/database/database.sqlite` and run `composer build` again.
 
 ## Commands
@@ -50,12 +52,16 @@ src/
 │   ├── Status/                     # SEO checklist: Feature, BaseFeature, Check,
 │   │                               # Coverage, FeatureRegistry, StatusReport
 │   └── Robots/                     # RobotsFeature, RobotsController
+├── Meta/                           # SEO fields: Metadata models, HasSeoMetadata,
+│                                   # HandleSeoMetadata, SeoFieldset, MetaFeature
 ├── Http/Controllers/
 │   └── SeoStatusController.php     # Admin checklist page
 └── TwillSeoGeoServiceProvider.php  # Config, views, routes, navigation
 
 config/seo-geo.php                  # Features and models
+database/migrations/                # metadata tables (twill-metadata schema)
 resources/views/status/             # Checklist page
+resources/views/fields/             # @seoGeoFields for Blade forms
 workbench/                          # Dev environment (orchestra/testbench)
 ```
 
