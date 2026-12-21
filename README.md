@@ -65,7 +65,14 @@ class PageRepository extends ModuleRepository
 }
 ```
 
-`HandleSeoMetadata` brings Twill's `HandleTranslations` with it and runs its hooks after it, so listing `HandleTranslations` too, in any order, is fine.
+### HandleSeoMetadata includes HandleTranslations
+
+`HandleSeoMetadata` uses Twill's `HandleTranslations` itself. Its form hook must run after Twill's, which rebuilds the translated form fields and would drop the SEO ones; Twill runs the hooks in trait order, and nesting is the only order that Pint's alphabetical sorting of traits cannot change.
+
+- **Translatable model** (the usual case): nothing changes. Listing `HandleTranslations` in the repository too, in any order, is fine.
+- **Model without translations**: use `HandleSeoMetadata` only on models with `HasTranslation` and `$translatedAttributes`. On other models, Twill's admin and save hooks ignore `HandleTranslations`, but `forSlug()` (from `HandleSlugs`) adds the `withActiveTranslations` scope, and the model doesn't have it: the front-end lookup by slug throws `BadMethodCallException`.
+- **The order relies on Laravel's `class_uses_recursive()`**, which lists nested traits after the class's own. The package tests check it, including with `HandleTranslations` listed before or after.
+- **Don't use `SeoMetadataFormHooks` directly**: it is internal, and on its own its hooks can run before Twill's.
 
 The form gets the fieldset with the Form Builder or, in a Blade form, with `@seoGeoFields`:
 
