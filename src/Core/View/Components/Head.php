@@ -21,7 +21,6 @@ class Head extends Component
             'seo' => $this->seo->resolve(),
             'siteName' => $this->site->siteName(),
             'twitterSite' => $this->site->twitterSite(),
-            'url' => request()->url(),
         ]);
     }
 }

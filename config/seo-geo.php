@@ -1,5 +1,6 @@
 <?php
 
+use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalFeature;
 use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
@@ -80,6 +81,19 @@ return [
             'twitter_site' => null,
             // Between the page title and the site name, when the title falls back.
             'title_separator' => ' - ',
+        ],
+
+        // The default canonical: the URL without query string, except these
+        // parameters. A canonical written in the SEO fields wins.
+        'canonical' => [
+            'enabled' => true,
+            'class' => CanonicalFeature::class,
+            // Kept only when it is an integer greater than 1 (null: never).
+            'pagination_parameter' => 'page',
+            // Kept as they are, when not empty, in this order: parameters
+            // that make a different page worth indexing (a filter with its
+            // own content, for example). Never tracking parameters.
+            'query_parameters' => [],
         ],
 
         'robots' => [

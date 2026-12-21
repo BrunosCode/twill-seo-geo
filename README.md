@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags and `robots.txt`. Planned: canonical without query strings, sitemaps, structured data, hreflang, publication dates, llms.txt.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags and `robots.txt`. Planned: sitemaps, structured data, hreflang, publication dates, llms.txt.
 
 ## Requirements
 
@@ -121,7 +121,7 @@ Any object implementing `ProvidesSeoData` works; for a page without a model, `ap
 - Description: the meta description, else nothing (`fallbacks.description` can name a column).
 - Open Graph title and description: the meta ones. Type and card: the model's `metadataDefaultOgType` and `metadataDefaultCardType`, else `website` and no card.
 - Image: the og_image, else the image of the `og_image` fallback (`['role' => ..., 'crop' => ...]`), else the model's first image, else the first image of its blocks, else the site's default image.
-- Canonical: the field, else the current URL without query string.
+- Canonical: the field, else the URL of the page without query string (see [Canonical](#canonical)).
 
 A model changes its fallbacks with a `$metadataFallbacks` property, merged with `seo-geo.features.meta.fallbacks`.
 
@@ -137,9 +137,27 @@ A model changes its fallbacks with a `$metadataFallbacks` property, merged with 
 
 Without the section, or with a value left empty, they come from `seo-geo.features.head` (`site_name`, else `app.name`; `default_image`; `twitter_site`), a string or an array keyed by locale. `site_defaults` swaps the class that reads them.
 
-**Differences from twill-metadata and SEOTools**, to check when comparing the `<head>` before and after the switch: `og:type` prints the value (`website`) instead of the label (`Website`); `og:site_name`, `twitter:card` and `twitter:site` are printed when set.
+**Differences from twill-metadata and SEOTools**, to check when comparing the `<head>` before and after the switch: `og:type` prints the value (`website`) instead of the label (`Website`); `og:url` is the canonical; `og:site_name`, `twitter:card` and `twitter:site` are printed when set.
 
 The checklist checks that the site name and default image are set and that each model implements `ProvidesSeoData`. It cannot see the layout or the controllers.
+
+## Canonical
+
+Without a canonical in the SEO fields, a page's canonical (and `og:url`) is its URL without query string, so tracking parameters, `?_charset_=` or an internal search don't make duplicates of it. Two kinds of parameters stay:
+
+- the pagination parameter, only for the pages after the first (`?page=2`): paginated pages keep their own canonical, as Google recommends;
+- the parameters in `query_parameters`, when not empty, in the order of the config: for parameters that make a different page worth indexing. Never tracking parameters.
+
+```php
+'canonical' => [
+    'enabled' => true,
+    'class' => BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalFeature::class,
+    'pagination_parameter' => 'page', // null: pagination doesn't count
+    'query_parameters' => ['country'],
+],
+```
+
+Switched off, the canonical is the full URL of the request. The checklist shows which parameters it keeps.
 
 ## robots.txt
 

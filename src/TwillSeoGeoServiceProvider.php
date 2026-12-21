@@ -2,6 +2,7 @@
 
 namespace BrunosCode\TwillSeoGeo;
 
+use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
@@ -33,6 +34,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
     {
         $this->app->scoped(SiteDefaults::class, fn ($app) => $app->make(config('seo-geo.features.head.site_defaults', ConfigSiteDefaults::class)));
         $this->app->scoped(SeoContext::class);
+        $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
     }
 
     public function packageBooted(): void

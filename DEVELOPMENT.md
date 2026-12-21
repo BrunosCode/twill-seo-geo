@@ -52,6 +52,7 @@ src/
 │   ├── Status/                     # SEO checklist: Feature, BaseFeature, Check,
 │   │                               # Coverage, FeatureRegistry, StatusReport
 │   ├── Head/                       # SeoData, SeoContext, SiteDefaults, HeadFeature
+│   ├── Canonical/                  # CanonicalUrl, CanonicalFeature
 │   ├── View/Components/Head.php    # <x-seo-geo::head />
 │   └── Robots/                     # RobotsFeature, RobotsController
 ├── Meta/                           # SEO fields: Metadata models, HasSeoMetadata,

@@ -2,6 +2,8 @@
 
 namespace BrunosCode\TwillSeoGeo\Core\Head;
 
+use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
+
 /**
  * The SEO values of the current request. The controller sets them, the
  * <x-seo-geo::head /> component reads them:
@@ -12,7 +14,10 @@ class SeoContext
 {
     protected ?SeoData $data = null;
 
-    public function __construct(protected SiteDefaults $site) {}
+    public function __construct(
+        protected SiteDefaults $site,
+        protected CanonicalUrl $canonical,
+    ) {}
 
     public function for(ProvidesSeoData $subject): static
     {
@@ -36,7 +41,7 @@ class SeoContext
         return new SeoData(
             title: $title,
             description: $data->description,
-            canonicalUrl: $data->canonicalUrl ?? request()->url(),
+            canonicalUrl: $data->canonicalUrl ?? $this->canonical->for(request()),
             noindex: $data->noindex,
             nofollow: $data->nofollow,
             ogType: $data->ogType ?? 'website',

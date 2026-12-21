@@ -15,7 +15,7 @@
 <meta property="og:description" content="{{ $seo->ogDescription }}">
 @endif
 <meta property="og:type" content="{{ $seo->ogType }}">
-<meta property="og:url" content="{{ $url }}">
+<meta property="og:url" content="{{ $seo->canonicalUrl }}">
 @if ($seo->ogImage)
 <meta property="og:image" content="{{ $seo->ogImage }}">
 @endif
