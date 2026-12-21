@@ -6,7 +6,6 @@ use A17\Twill\Http\Controllers\Admin\ModuleController;
 use A17\Twill\Models\Contracts\TwillModelContract;
 use A17\Twill\Services\Forms\Form;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
-use BrunosCode\TwillSeoGeo\Sitemap\Forms\UrlsFieldset;
 
 class PageController extends ModuleController
 {
@@ -20,10 +19,5 @@ class PageController extends ModuleController
     public function getForm(TwillModelContract $model): Form
     {
         return Form::make()->addFieldset(SeoFieldset::make());
-    }
-
-    public function getSideFieldsets(TwillModelContract $model): Form
-    {
-        return parent::getSideFieldsets($model)->addFieldset(UrlsFieldset::make($model));
     }
 }

@@ -86,5 +86,19 @@
             'placeholder' => 'Select a type',
             'options' => $metadata_og_type_options ?? config('seo-geo.features.meta.og_type_options', []),
         ])
+
+        @if (app(\BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry::class)->isEnabled('sitemap'))
+            {{-- The record's URLs, read only: they follow the record (HandleSitemap). --}}
+            @formField('browser', [
+                'moduleName' => 'sitemapItems',
+                'routePrefix' => 'seo',
+                'name' => \BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem::BROWSER_FIELD,
+                'label' => 'Sitemap URLs',
+                'max' => 100,
+                'sortable' => false,
+                'disabled' => true,
+                'note' => 'Updated when the page is saved. Leave a URL out in SEO → Sitemap.',
+            ])
+        @endif
     </details>
 </a17-inputframe>

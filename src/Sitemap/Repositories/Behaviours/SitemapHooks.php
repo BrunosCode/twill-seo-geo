@@ -4,6 +4,7 @@ namespace BrunosCode\TwillSeoGeo\Sitemap\Repositories\Behaviours;
 
 use A17\Twill\Models\Contracts\TwillModelContract;
 use BrunosCode\TwillSeoGeo\Sitemap\SitemapSync;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -40,6 +41,29 @@ trait SitemapHooks
         if ($object instanceof Model) {
             app(SitemapSync::class)->forget($object);
         }
+    }
+
+    /**
+     * The record's URLs for the read-only browser of the SEO fieldset. Each
+     * links to the public page: sitemap items have no edit page.
+     */
+    public function getFormFieldsSitemapHooks(TwillModelContract $object, array $fields): array
+    {
+        if (! $object instanceof Model || ! $object->exists) {
+            return $fields;
+        }
+
+        $fields['browsers'][SitemapItem::BROWSER_FIELD] = SitemapItem::query()->of($object)->orderBy('locale')->get()
+            ->map(fn (SitemapItem $item) => [
+                'id' => $item->id,
+                'name' => strtoupper($item->locale).' · '.$item->url.($item->published ? '' : ' (left out of the sitemap)'),
+                'edit' => $item->url,
+                'endpointType' => $item->getMorphClass(),
+            ])
+            ->values()
+            ->all();
+
+        return $fields;
     }
 
     protected function syncSitemap(TwillModelContract $object): void

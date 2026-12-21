@@ -125,15 +125,13 @@ Any object implementing `ProvidesSeoData` works; for a page without a model, `ap
 
 A model changes its fallbacks with a `$metadataFallbacks` property, merged with `seo-geo.features.meta.fallbacks`.
 
-**Site name, default image and X handle** come from the Twill settings section of twill-metadata, `seo.metadata` (`site_title`, `default_social_image`, `site_twitter`). An app moving from twill-metadata keeps its settings; to create the section, register the `seo` settings group and add `resources/views/twill/settings/seo/metadata.blade.php`:
+**Site name, default image and X handle** come from the Twill settings section of twill-metadata, `seo.metadata` (`site_title`, `default_social_image`, `site_twitter`), so an app moving from twill-metadata keeps its settings. They are edited in **SEO → Settings**: the package registers the settings group (named by `seo-geo.features.head.settings_section`) when Twill settings are enabled and the app has its view. Publish the view:
 
-```blade
-@twillBlockTitle('SEO')
-@twillBlockIcon('text')
-@twillBlockGroup('app')
-
-@seoGeoSettings
+```bash
+php artisan vendor:publish --tag=seo-geo-settings
 ```
+
+It writes `resources/views/twill/settings/seo/metadata.blade.php` (`@seoGeoSettings`, with the `@twillBlock…` directives Twill needs). An app that registered the `seo` group itself, as twill-metadata asks, removes that registration: the group would also appear under Settings.
 
 Without the section, or with a value left empty, they come from `seo-geo.features.head` (`site_name`, else `app.name`; `default_image`; `twitter_site`), a string or an array keyed by locale. `site_defaults` swaps the class that reads them.
 
@@ -205,16 +203,7 @@ php artisan seo-geo:sitemap:sync
 
 It syncs every `Linkable` model in `seo-geo.models` and removes the rows of records deleted outside the repository. URLs built from the command use `APP_URL`: set it to the public URL.
 
-**SEO → Sitemap** lists the URLs. Unpublishing one leaves it out of the sitemap; the choice survives a change of URL. The record's form can show its URLs in a side fieldset:
-
-```php
-use BrunosCode\TwillSeoGeo\Sitemap\Forms\UrlsFieldset;
-
-public function getSideFieldsets(TwillModelContract $model): Form
-{
-    return parent::getSideFieldsets($model)->addFieldset(UrlsFieldset::make($model));
-}
-```
+**SEO → Sitemap** lists the URLs. Unpublishing one leaves it out of the sitemap; the choice survives a change of URL. The record's SEO accordion (`SeoFieldset`, `@seoGeoFields`) shows its URLs in a read-only Twill browser, filled by `HandleSitemap`: one item per locale, linked to the public page, marked when left out of the sitemap. It shows what was synced at the last save.
 
 ### How the sitemap URLs are updated
 

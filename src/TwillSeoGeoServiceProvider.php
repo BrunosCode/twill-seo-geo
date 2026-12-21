@@ -2,7 +2,9 @@
 
 namespace BrunosCode\TwillSeoGeo;
 
+use A17\Twill\Facades\TwillAppSettings;
 use A17\Twill\Facades\TwillCapsules;
+use A17\Twill\Services\Settings\SettingsGroup;
 use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
@@ -20,6 +22,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Str;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -34,7 +37,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             ->hasViews()
             ->hasCommand(SyncSitemapCommand::class)
             ->hasInstallCommand(function (InstallCommand $command) {
-                $command->publishConfigFile();
+                $command->publishConfigFile()->publish('seo-geo-settings');
             });
     }
 
@@ -56,8 +59,14 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         Blade::include('twill-seo-geo::fields.settings', 'seoGeoSettings');
         Blade::componentNamespace('BrunosCode\\TwillSeoGeo\\Core\\View\\Components', 'seo-geo');
 
+        // The view of the SEO settings section: Twill reads it from the app.
+        $this->publishes([
+            __DIR__.'/../resources/stubs/settings-metadata.blade.php' => resource_path('views/twill/settings/seo/metadata.blade.php'),
+        ], 'seo-geo-settings');
+
         $this->registerPublicRoutes();
         $this->registerSitemap();
+        $this->registerSettingsGroup();
         $this->registerAdminRoutes();
 
         if (config('seo-geo.legacy-twill-navigation', true)) {
@@ -104,6 +113,32 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         );
     }
 
+    /**
+     * The settings group of the site defaults (seo.metadata), under SEO in
+     * the navigation instead of Settings. Only once the app has its views:
+     * Twill reads the sections from resources/views/twill/settings/{group}.
+     */
+    protected function registerSettingsGroup(): void
+    {
+        if ($this->settingsGroup() === null) {
+            return;
+        }
+
+        TwillAppSettings::registerSettingsGroup(
+            SettingsGroup::make()->name($this->settingsGroup())->label('SEO')->doNotAutoRegisterMenu()
+        );
+    }
+
+    /** The settings group named by seo-geo.features.head.settings_section, when the app can show it. */
+    protected function settingsGroup(): ?string
+    {
+        $group = Str::before(config('seo-geo.features.head.settings_section', 'seo.metadata'), '.');
+
+        return TwillAppSettings::settingsAreEnabled() && is_dir(resource_path("views/twill/settings/{$group}"))
+            ? $group
+            : null;
+    }
+
     protected function registerAdminRoutes(): void
     {
         $groupConfig = [
@@ -144,6 +179,14 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             $config['seo']['primary_navigation']['sitemapItems'] = [
                 'title' => 'Sitemap',
                 'route' => $prefix.'seo.sitemapItems.index',
+            ];
+        }
+
+        if (($group = $this->settingsGroup()) !== null) {
+            $config['seo']['primary_navigation']['settings'] = [
+                'title' => 'Settings',
+                'route' => $prefix.'app.settings.page',
+                'params' => ['group' => $group],
             ];
         }
 

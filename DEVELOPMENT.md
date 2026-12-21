@@ -22,7 +22,7 @@ composer serve
 
 The admin is at `http://localhost:8000/admin`, credentials `test@test.test` / `test@test.test`. The SEO checklist is at `/admin/seo/status`.
 
-The workbench has a demo module, **Pages** (`workbench/app`), with the SEO fieldset: the seeder creates a page with SEO fields and one without. Pages implement `Linkable`: see them in SEO → Sitemap and at `/sitemap.xml`. Their public pages, with the head tags, are at `/en/pages/{id}` and `/it/pages/{id}`; the SEO settings are at **Settings → SEO** (testbench.yaml links their view into the skeleton). Its namespace is `Workbench\App` (`twill.namespace`), and `WorkbenchServiceProvider` registers its routes (`workbench/routes/twill.php`) and navigation, because Twill looks for them in the app.
+The workbench has a demo module, **Pages** (`workbench/app`), with the SEO fieldset: the seeder creates a page with SEO fields and one without. Pages implement `Linkable`: see them in SEO → Sitemap and at `/sitemap.xml`. Their public pages, with the head tags, are at `/en/pages/{id}` and `/it/pages/{id}`; the SEO settings are at **SEO → Settings** (testbench.yaml links their view into the skeleton; the tests point `settings_section` elsewhere so they don't see it). Its namespace is `Workbench\App` (`twill.namespace`), and `WorkbenchServiceProvider` registers its routes (`workbench/routes/twill.php`) and navigation, because Twill looks for them in the app.
 
 To reset the database, delete `vendor/orchestra/testbench-core/laravel/database/database.sqlite` and run `composer build` again.
 
@@ -61,7 +61,7 @@ src/
 │                                   # HandleSeoMetadata, SeoFieldset, MetaFeature,
 │                                   # TwillSettingsSiteDefaults, SetsSeoMetadata
 ├── Sitemap/                        # SitemapSync, HandleSitemap, DatabaseSitemapSource,
-│                                   # SitemapFeature, UrlsFieldset, sync command
+│                                   # SitemapFeature, sync command
 ├── Twill/Capsules/SitemapItems/    # SEO → Sitemap: the sitemap_items module
 ├── Http/Controllers/
 │   └── SeoStatusController.php     # Admin checklist page
@@ -72,6 +72,7 @@ database/migrations/                # metadata tables (twill-metadata schema), s
 resources/views/head.blade.php      # The head tags
 resources/views/status/             # Checklist page
 resources/views/fields/             # @seoGeoFields, @seoGeoSettings
+resources/stubs/                    # Published views (seo-geo-settings)
 workbench/                          # Dev environment (orchestra/testbench)
 ```
 

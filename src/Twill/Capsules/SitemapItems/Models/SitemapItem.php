@@ -20,6 +20,9 @@ use Illuminate\Support\Carbon;
  */
 class SitemapItem extends Model
 {
+    /** The browser field of the SEO fieldset that lists a record's URLs. */
+    public const BROWSER_FIELD = 'seo_geo_sitemap_items';
+
     protected $table = 'sitemap_items';
 
     protected $fillable = ['published', 'sitemapable_type', 'sitemapable_id', 'locale', 'url', 'last_modified_at'];

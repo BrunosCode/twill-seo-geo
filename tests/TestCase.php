@@ -31,5 +31,8 @@ class TestCase extends Orchestra
         $app['config']->set('twill.admin_app_url', '');
         $app['config']->set('twill.admin_app_path', 'admin');
         $app['config']->set('twill.admin_route_name_prefix', 'admin.');
+
+        // testbench.yaml links the workbench SEO settings into the skeleton: keep the tests off them.
+        $app['config']->set('seo-geo.features.head.settings_section', 'seogeotests.metadata');
     }
 }

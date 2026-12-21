@@ -1,8 +1,9 @@
 <?php
 
+use A17\Twill\Services\Forms\Fields\Browser;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 use BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged;
-use BrunosCode\TwillSeoGeo\Sitemap\Forms\UrlsFieldset;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\PlainArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
@@ -162,16 +163,30 @@ it('syncs every record from the command, and drops the rows of records gone', fu
     expect(sitemapUrls())->toBe(['en' => 'http://localhost/en/articles/renamed', 'it' => 'http://localhost/it/articles/ciao']);
 });
 
-it('shows the URLs of a record in its form', function () {
+it('lists the URLs of a record in its SEO browser', function () {
     $article = $this->repository->create(bothLocales());
     SitemapItem::query()->where('locale', 'it')->update(['published' => false]);
 
-    $html = UrlsFieldset::make($article)->fields[0]->render()->render();
+    $items = $this->repository->getFormFields($article->fresh())['browsers'][SitemapItem::BROWSER_FIELD];
 
-    expect($html)->toContain('http://localhost/en/articles/hello')
-        ->toContain('http://localhost/it/articles/ciao')
-        ->toContain('left out of the sitemap')
-        ->toContain('/admin/seo/sitemapItems');
+    expect($items)->toHaveCount(2)
+        ->and($items[0]['name'])->toBe('EN · http://localhost/en/articles/hello')
+        ->and($items[0]['edit'])->toBe('http://localhost/en/articles/hello')
+        ->and($items[1]['name'])->toBe('IT · http://localhost/it/articles/ciao (left out of the sitemap)');
+});
+
+it('puts the sitemap browser in the SEO fieldset, read only', function () {
+    $browser = collect(SeoFieldset::make()->fields)->first(fn ($field) => $field instanceof Browser);
+
+    expect($browser)->not->toBeNull();
+    expect($browser->render()->render())->toContain(SitemapItem::BROWSER_FIELD);
+});
+
+it('leaves the sitemap browser out when the sitemap is disabled', function () {
+    config(['seo-geo.features.sitemap.enabled' => false]);
+    app()->forgetInstance(FeatureRegistry::class);
+
+    expect(collect(SeoFieldset::make()->fields)->contains(fn ($field) => $field instanceof Browser))->toBeFalse();
 });
 
 it('checks the sitemap and the models', function () {
