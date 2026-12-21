@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags and `robots.txt`. Planned: sitemaps, structured data, hreflang, publication dates, llms.txt.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, the sitemap and `robots.txt`. Planned: redirects, structured data, hreflang, publication dates, llms.txt.
 
 ## Requirements
 
@@ -158,6 +158,67 @@ Without a canonical in the SEO fields, a page's canonical (and `og:url`) is its 
 ```
 
 Switched off, the canonical is the full URL of the request. The checklist shows which parameters it keeps.
+
+## Sitemap
+
+`/sitemap.xml` is an index of one sitemap per locale (`/sitemap-en.xml`...). Each URL lists the same page in the other locales (`xhtml:link`, for hreflang) and its last modification.
+
+The URLs come from the records: a model implements `Linkable` and its repository uses `HandleSitemap`.
+
+```php
+use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+
+class Page extends Model implements Linkable
+{
+    // The absolute URL of the page in each locale where it is visible: none
+    // when unpublished, not published in a locale, or noindex.
+    public function sitemapUrls(): array
+    {
+        if (! $this->published || $this->metadata?->noindex) {
+            return [];
+        }
+
+        return $this->translations->where('active', true)
+            ->mapWithKeys(fn ($t) => [$t->locale => route('page', ['locale' => $t->locale, 'slug' => $t->slug])])
+            ->all();
+    }
+
+    public function sitemapLastModified(): ?DateTimeInterface
+    {
+        return $this->updated_at;
+    }
+}
+
+use BrunosCode\TwillSeoGeo\Sitemap\Repositories\Behaviours\HandleSitemap;
+
+class PageRepository extends ModuleRepository
+{
+    use HandleSitemap, HandleSlugs, HandleTranslations; // any order
+}
+```
+
+The URLs are kept in the `sitemap_items` table: saving, publishing (also from the listing), deleting or restoring a record updates its rows. `HandleSitemap`, like `HandleSeoMetadata`, nests its hooks so they run after the repository's own traits, once slugs and translations are saved. A URL that depends on something the record doesn't see (a category renamed, a route changed) is updated by the command, to run at deploy or on a schedule:
+
+```bash
+php artisan seo-geo:sitemap:sync
+```
+
+It syncs every `Linkable` model in `seo-geo.models` and removes the rows of records deleted outside the repository. URLs built from the command use `APP_URL`: set it to the public URL.
+
+**SEO → Sitemap** lists the URLs. Unpublishing one leaves it out of the sitemap; the choice survives a change of URL. The record's form can show its URLs in a side fieldset:
+
+```php
+use BrunosCode\TwillSeoGeo\Sitemap\Forms\UrlsFieldset;
+
+public function getSideFieldsets(TwillModelContract $model): Form
+{
+    return parent::getSideFieldsets($model)->addFieldset(UrlsFieldset::make($model));
+}
+```
+
+When the URL of a visible page changes, the package fires `BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged` (record, locale, old and new URL). A page that was not visible (unpublished, or not yet in the table) fires nothing.
+
+`seo-geo.features.sitemap.source` swaps where the URLs come from (a class implementing `Core\Sitemap\SitemapSource`). The checklist checks the table, the routes, a static `public/sitemap.xml`, and for each model `Linkable` and `HandleSitemap`.
 
 ## robots.txt
 

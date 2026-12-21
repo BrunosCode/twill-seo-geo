@@ -5,6 +5,8 @@ use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
+use BrunosCode\TwillSeoGeo\Sitemap\DatabaseSitemapSource;
+use BrunosCode\TwillSeoGeo\Sitemap\SitemapFeature;
 
 // config for BrunosCode/TwillSeoGeo
 
@@ -94,6 +96,16 @@ return [
             // that make a different page worth indexing (a filter with its
             // own content, for example). Never tracking parameters.
             'query_parameters' => [],
+        ],
+
+        // /sitemap.xml and a sitemap per locale, from the Linkable models in
+        // `models`, kept in the sitemap_items table (SEO → Sitemap).
+        'sitemap' => [
+            'enabled' => true,
+            'class' => SitemapFeature::class,
+            // Where the URLs come from: a class implementing
+            // BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource.
+            'source' => DatabaseSitemapSource::class,
         ],
 
         'robots' => [

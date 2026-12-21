@@ -2,6 +2,7 @@
 
 namespace BrunosCode\TwillSeoGeo;
 
+use A17\Twill\Facades\TwillCapsules;
 use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
@@ -9,8 +10,12 @@ use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Robots\NoindexOutsideIndexableEnvironments;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsController;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
+use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapController;
+use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
+use BrunosCode\TwillSeoGeo\Sitemap\Commands\SyncSitemapCommand;
+use BrunosCode\TwillSeoGeo\Sitemap\DatabaseSitemapSource;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
@@ -27,6 +32,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             ->name('twill-seo-geo')
             ->hasConfigFile('seo-geo')
             ->hasViews()
+            ->hasCommand(SyncSitemapCommand::class)
             ->hasInstallCommand(function (InstallCommand $command) {
                 $command->publishConfigFile();
             });
@@ -36,6 +42,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
     {
         $this->app->scoped(SiteDefaults::class, fn ($app) => $app->make(config('seo-geo.features.head.site_defaults', ConfigSiteDefaults::class)));
         $this->app->scoped(SeoContext::class);
+        $this->app->bind(SitemapSource::class, fn ($app) => $app->make(config('seo-geo.features.sitemap.source', DatabaseSitemapSource::class)));
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
     }
 
@@ -50,6 +57,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         Blade::componentNamespace('BrunosCode\\TwillSeoGeo\\Core\\View\\Components', 'seo-geo');
 
         $this->registerPublicRoutes();
+        $this->registerSitemap();
         $this->registerAdminRoutes();
 
         if (config('seo-geo.legacy-twill-navigation', true)) {
@@ -71,6 +79,29 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         if (config('seo-geo.features.robots.noindex_header', true)) {
             $this->app->make(Kernel::class)->pushMiddleware(NoindexOutsideIndexableEnvironments::class);
         }
+    }
+
+    protected function registerSitemap(): void
+    {
+        if (! $this->app->make(FeatureRegistry::class)->isEnabled('sitemap')) {
+            return;
+        }
+
+        $router = $this->app->make(Router::class);
+        $router->get('sitemap.xml', [SitemapController::class, 'index'])->name(SitemapController::INDEX_ROUTE);
+        $router->get('sitemap-{locale}.xml', [SitemapController::class, 'locale'])
+            ->where('locale', '[A-Za-z_-]+')
+            ->name(SitemapController::LOCALE_ROUTE);
+
+        // The listing of the URLs, a Twill module of the package.
+        TwillCapsules::registerPackageCapsule(
+            'SitemapItems',
+            'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\SitemapItems',
+            __DIR__.'/Twill/Capsules/SitemapItems',
+            null,
+            true,
+            false,
+        );
     }
 
     protected function registerAdminRoutes(): void
@@ -108,6 +139,13 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
                 ],
             ],
         ];
+
+        if ($this->app->make(FeatureRegistry::class)->isEnabled('sitemap')) {
+            $config['seo']['primary_navigation']['sitemapItems'] = [
+                'title' => 'Sitemap',
+                'route' => $prefix.'seo.sitemapItems.index',
+            ];
+        }
 
         Config::set('twill-navigation', $config);
     }

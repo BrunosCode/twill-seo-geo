@@ -1,0 +1,42 @@
+<?php
+
+namespace BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models;
+
+use A17\Twill\Models\Model;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * A URL of a Linkable record in one locale, kept in sync by SitemapSync.
+ * Unpublished: an editor left it out of the sitemap.
+ *
+ * @property string $locale
+ * @property string $url
+ * @property bool $published
+ * @property string $sitemapable_type
+ * @property int $sitemapable_id
+ * @property Carbon|null $last_modified_at
+ */
+class SitemapItem extends Model
+{
+    protected $table = 'sitemap_items';
+
+    protected $fillable = ['published', 'sitemapable_type', 'sitemapable_id', 'locale', 'url', 'last_modified_at'];
+
+    protected $casts = [
+        'published' => 'boolean',
+        'last_modified_at' => 'datetime',
+    ];
+
+    public function sitemapable(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /** @param  Builder<SitemapItem>  $query */
+    public function scopeOf(Builder $query, \Illuminate\Database\Eloquent\Model $record): void
+    {
+        $query->where('sitemapable_type', $record->getMorphClass())->where('sitemapable_id', $record->getKey());
+    }
+}

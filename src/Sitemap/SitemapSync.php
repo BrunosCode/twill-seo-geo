@@ -1,0 +1,67 @@
+<?php
+
+namespace BrunosCode\TwillSeoGeo\Sitemap;
+
+use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * Keeps a record's sitemap_items equal to its sitemapUrls(): one row per
+ * locale where its page is visible. An editor's choice to leave a URL out
+ * survives a change of URL.
+ */
+class SitemapSync
+{
+    public function sync(Model $record): void
+    {
+        if (! $record instanceof Linkable) {
+            return;
+        }
+
+        $urls = $this->isGone($record) ? [] : $record->sitemapUrls();
+        $items = SitemapItem::query()->of($record)->get()->keyBy('locale');
+        $lastModified = $record->sitemapLastModified();
+
+        foreach ($urls as $locale => $url) {
+            /** @var SitemapItem|null $item */
+            $item = $items->get($locale);
+
+            if ($item === null) {
+                SitemapItem::create([
+                    'published' => true,
+                    'sitemapable_type' => $record->getMorphClass(),
+                    'sitemapable_id' => $record->getKey(),
+                    'locale' => $locale,
+                    'url' => $url,
+                    'last_modified_at' => $lastModified,
+                ]);
+
+                continue;
+            }
+
+            if ($item->url !== $url) {
+                event(new SitemapUrlChanged($record, $locale, $item->url, $url, $item->published));
+            }
+
+            $item->update(['url' => $url, 'last_modified_at' => $lastModified]);
+        }
+
+        // Locales where the page is no longer visible. Not except(): on an
+        // Eloquent collection it filters by primary key, not by array key.
+        $items->reject(fn (SitemapItem $item) => isset($urls[$item->locale]))->each->forceDelete();
+    }
+
+    public function forget(Model $record): void
+    {
+        SitemapItem::query()->of($record)->get()->each->forceDelete();
+    }
+
+    private function isGone(Model $record): bool
+    {
+        return ! $record->exists
+            || (in_array(SoftDeletes::class, class_uses_recursive($record), true) && $record->getAttribute('deleted_at') !== null);
+    }
+}
