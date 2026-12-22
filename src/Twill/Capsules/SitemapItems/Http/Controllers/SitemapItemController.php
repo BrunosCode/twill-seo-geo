@@ -6,6 +6,7 @@ use A17\Twill\Http\Controllers\Admin\ModuleController;
 use A17\Twill\Services\Listings\Columns\Text;
 use A17\Twill\Services\Listings\TableColumns;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
+use BrunosCode\TwillSeoGeo\Twill\Concerns\EscapesListing;
 
 /**
  * The URLs of the sitemap. They follow the records: editors only switch a
@@ -13,6 +14,8 @@ use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
  */
 class SitemapItemController extends ModuleController
 {
+    use EscapesListing;
+
     protected $moduleName = 'sitemapItems';
 
     protected function setUpController(): void
@@ -38,9 +41,10 @@ class SitemapItemController extends ModuleController
     protected function additionalIndexTableColumns(): TableColumns
     {
         return TableColumns::make([
-            Text::make()->field('locale')->title('Locale')->sortable(),
+            Text::make()->field('locale')->title('Locale')->sortable()
+                ->customRender(fn (SitemapItem $item) => e($item->locale)),
             Text::make()->field('sitemapable_type')->title('Record')
-                ->customRender(fn (SitemapItem $item) => class_basename($item->sitemapable_type).' #'.$item->sitemapable_id),
+                ->customRender(fn (SitemapItem $item) => e(class_basename($item->sitemapable_type).' #'.$item->sitemapable_id)),
             Text::make()->field('last_modified_at')->title('Last modified')->sortable()
                 ->customRender(fn (SitemapItem $item) => $item->last_modified_at?->toDateTimeString() ?? ''),
         ]);

@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, the sitemap, redirects and `robots.txt`. Planned: structured data, hreflang, publication dates, llms.txt.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, the sitemap, redirects, the 404 log and `robots.txt`. Planned: structured data, hreflang, publication dates, llms.txt.
 
 ## Requirements
 
@@ -373,6 +373,32 @@ Not followed, so no redirect: a page that wasn't public (draft, unpublished, new
 | to a record without a URL | skipped (warning), unless it has a fixed `destination` |
 | in every locale | one `location` per locale: `/en/old`, `/it/old`, … |
 | path with spaces, quotes, `$`, `;` or braces | skipped (warning): left to the middleware |
+
+## 404 log
+
+The paths answered with a 404 are counted in the `not_found_urls` table and listed in **SEO → 404**, most hit first, with the last time and the last referer. **Redirect…** opens a new redirect with the path as source; once a published redirect answers the path, the path leaves the list. Paths that are noise are deleted from the list (they come back if they are hit again: add them to `ignore`).
+
+A global, terminable middleware counts them after the response is sent, so the visitor doesn't wait for the query.
+
+| Request | Counted? |
+| --- | --- |
+| GET or HEAD answered with a 404, by any route or by none | yes: one row per path (decoded, with a leading slash, trailing slash removed), `hits` + 1, `last_seen_at`, `last_referer` |
+| other methods, other statuses (a redirect, a 410, a 500) | no |
+| a path in `ignore` (bots probing for other software, files browsers ask for by themselves) or in the Twill admin | no |
+| a path longer than 255 characters | no |
+| a new path when the table has `max_rows` paths | no: the paths already there are still counted, so a bot scanning random URLs can't fill the table |
+| a 404 nginx answers itself (a missing static file) | no: Laravel never sees it |
+
+| Event | What happens to the 404s |
+| --- | --- |
+| A published redirect is saved (form, URL change, code) | the rows of its source are deleted; "in every locale": the rows of `/{locale}/source` for every locale |
+| An unpublished redirect is saved | nothing: it doesn't answer |
+| Rows deleted in the listing | gone until the path is hit again |
+| Query on the redirects table | nothing: the rows stay until deleted |
+
+The checklist flags the paths with at least `hits_to_check` hits. `log` swaps where they are counted (a class implementing `Core\NotFound\NotFoundLog`).
+
+**Security.** The paths and referers come from any visitor. Twill 3 listings render cells as HTML and escape the title only inside the edit link, so the package's listings escape their values themselves (`Twill\Concerns\EscapesListing`): an app that shows these tables in its own listings has to do the same.
 
 ## robots.txt
 

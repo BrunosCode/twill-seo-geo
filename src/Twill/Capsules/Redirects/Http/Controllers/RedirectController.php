@@ -18,9 +18,12 @@ use A17\Twill\Services\Listings\TableColumns;
 use BrunosCode\TwillSeoGeo\Redirects\RedirectTargets;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Repositories\RedirectRepository;
+use BrunosCode\TwillSeoGeo\Twill\Concerns\EscapesListing;
 
 class RedirectController extends ModuleController
 {
+    use EscapesListing;
+
     protected $moduleName = 'redirects';
 
     protected function setUpController(): void
@@ -33,13 +36,15 @@ class RedirectController extends ModuleController
         $this->disablePermalink();
         $this->disableSortable();
         $this->disableEditor();
+        // A page, not a modal: SEO → 404 opens it with the source filled in.
+        $this->enableSkipCreateModal();
     }
 
     protected function additionalIndexTableColumns(): TableColumns
     {
         return TableColumns::make([
             Text::make()->field('destination')->title('Destination')
-                ->customRender(fn (Redirect $redirect) => $redirect->destinationLabel()),
+                ->customRender(fn (Redirect $redirect) => e($redirect->destinationLabel())),
             Text::make()->field('status')->title('Status')->sortable(),
             Text::make()->field('auto_prepend_locale')->title('Every locale')
                 ->customRender(fn (Redirect $redirect) => $redirect->auto_prepend_locale ? 'Yes' : ''),

@@ -18,6 +18,19 @@ class RedirectRepository extends ModuleRepository
         $this->model = $model;
     }
 
+    /** A new redirect, with the source of ?source= (SEO → 404). */
+    public function newInstance(): Redirect
+    {
+        $redirect = new Redirect;
+        $source = request()->query('source');
+
+        if (is_string($source) && $source !== '') {
+            $redirect->source = $source;
+        }
+
+        return $redirect;
+    }
+
     public function getFormFields(TwillModelContract $object): array
     {
         $fields = parent::getFormFields($object);

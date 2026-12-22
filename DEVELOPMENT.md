@@ -53,6 +53,7 @@ src/
 │   │                               # Coverage, FeatureRegistry, StatusReport
 │   ├── Head/                       # SeoData, SeoContext, SiteDefaults, HeadFeature
 │   ├── Canonical/                  # CanonicalUrl, CanonicalFeature
+│   ├── NotFound/                   # NotFoundLog, RecordNotFound (middleware)
 │   ├── Redirects/                  # RedirectRule, RedirectSource, RedirectResolver,
 │   │                               # LinkedUrls, HandleRedirects, RedirectProblems,
 │   │                               # NginxRedirects
@@ -69,12 +70,15 @@ src/
 │                                   # RedirectChangedUrl (301 on a change of URL)
 ├── Twill/Capsules/SitemapItems/    # SEO → Sitemap: the sitemap_items module
 ├── Twill/Capsules/Redirects/       # SEO → Redirects: the redirects module
+├── NotFound/                       # DatabaseNotFoundLog, NotFoundFeature
+├── Twill/Capsules/NotFoundUrls/    # SEO → 404: the not_found_urls module
+├── Twill/Concerns/EscapesListing.php # Escaped listing cells (Twill renders them as HTML)
 ├── Http/Controllers/
 │   └── SeoStatusController.php     # Admin checklist page
 └── TwillSeoGeoServiceProvider.php  # Config, views, routes, navigation
 
 config/seo-geo.php                  # Features and models
-database/migrations/                # metadata tables (twill-metadata schema), sitemap_items, redirects
+database/migrations/                # metadata tables (twill-metadata schema), sitemap_items, redirects, not_found_urls
 resources/views/head.blade.php      # The head tags
 resources/views/status/             # Checklist page
 resources/views/fields/             # @seoGeoFields, @seoGeoSettings

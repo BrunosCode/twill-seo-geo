@@ -3,10 +3,13 @@
 namespace BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models;
 
 use A17\Twill\Models\Model;
+use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectResolver;
 use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectRule;
 use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\NotFoundUrls\Models\NotFoundUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * A redirect of the redirects table, to a fixed path or URL (destination) or
@@ -49,6 +52,13 @@ class Redirect extends Model
         $forget = fn () => DatabaseRedirectSource::forget();
         static::saved($forget);
         static::deleted($forget);
+
+        // The 404s of the source are answered now.
+        static::saved(function (Redirect $redirect) {
+            if ($redirect->published && Schema::hasTable('not_found_urls')) {
+                NotFoundUrl::forgetRedirected($redirect->source, (bool) $redirect->auto_prepend_locale, app(RedirectResolver::class)->locales());
+            }
+        });
     }
 
     /** The record the redirect leads to, if linked. */

@@ -9,6 +9,8 @@ use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\NotFound\NotFoundLog;
+use BrunosCode\TwillSeoGeo\Core\NotFound\RecordNotFound;
 use BrunosCode\TwillSeoGeo\Core\Redirects\Commands\NginxRedirectsCommand;
 use BrunosCode\TwillSeoGeo\Core\Redirects\HandleRedirects;
 use BrunosCode\TwillSeoGeo\Core\Redirects\LinkedUrls;
@@ -21,6 +23,7 @@ use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapController;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
+use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
 use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
 use BrunosCode\TwillSeoGeo\Redirects\Listeners\RedirectChangedUrl;
 use BrunosCode\TwillSeoGeo\Sitemap\Commands\SyncSitemapCommand;
@@ -58,6 +61,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->bind(SitemapSource::class, fn ($app) => $app->make(config('seo-geo.features.sitemap.source', DatabaseSitemapSource::class)));
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
         $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
+        $this->app->bind(NotFoundLog::class, fn ($app) => $app->make(config('seo-geo.features.not_found.log', DatabaseNotFoundLog::class)));
         $this->app->bind(RedirectResolver::class, fn ($app) => new RedirectResolver($app->make(RedirectSource::class), new LinkedUrls, $this->redirectLocales()));
     }
 
@@ -79,6 +83,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->registerPublicRoutes();
         $this->registerSitemap();
         $this->registerRedirects();
+        $this->registerNotFound();
         $this->registerSettingsGroup();
         $this->registerAdminRoutes();
 
@@ -148,6 +153,31 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             'Redirects',
             'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\Redirects',
             __DIR__.'/Twill/Capsules/Redirects',
+            null,
+            true,
+            false,
+        );
+    }
+
+    protected function registerNotFound(): void
+    {
+        if (! $this->app->make(FeatureRegistry::class)->isEnabled('not_found')) {
+            return;
+        }
+
+        $admin = trim((string) config('twill.admin_app_path', 'admin'), '/');
+
+        if ($admin !== '') {
+            config(['seo-geo.features.not_found.ignore' => [...(array) config('seo-geo.features.not_found.ignore', []), $admin, $admin.'/*']]);
+        }
+
+        // Global: the 404s of URLs no route answers are the ones that matter.
+        $this->app->make(Kernel::class)->pushMiddleware(RecordNotFound::class);
+
+        TwillCapsules::registerPackageCapsule(
+            'NotFoundUrls',
+            'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\NotFoundUrls',
+            __DIR__.'/Twill/Capsules/NotFoundUrls',
             null,
             true,
             false,
@@ -235,6 +265,13 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             $config['seo']['primary_navigation']['redirects'] = [
                 'title' => 'Redirects',
                 'route' => $prefix.'seo.redirects.index',
+            ];
+        }
+
+        if ($this->app->make(FeatureRegistry::class)->isEnabled('not_found')) {
+            $config['seo']['primary_navigation']['notFoundUrls'] = [
+                'title' => '404',
+                'route' => $prefix.'seo.notFoundUrls.index',
             ];
         }
 

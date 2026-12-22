@@ -5,6 +5,8 @@ use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
+use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
+use BrunosCode\TwillSeoGeo\NotFound\NotFoundFeature;
 use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
 use BrunosCode\TwillSeoGeo\Redirects\RedirectsFeature;
 use BrunosCode\TwillSeoGeo\Sitemap\DatabaseSitemapSource;
@@ -137,6 +139,27 @@ return [
             'locales' => null,
             // The cache store of the redirects; null: the default one.
             'cache_store' => null,
+        ],
+
+        // The paths answered with a 404, counted in SEO → 404 to redirect
+        // them. Off where nginx answers the 404s itself (static files).
+        'not_found' => [
+            'enabled' => true,
+            'class' => NotFoundFeature::class,
+            // Where they are counted: a class implementing
+            // BrunosCode\TwillSeoGeo\Core\NotFound\NotFoundLog.
+            'log' => DatabaseNotFoundLog::class,
+            // Paths never counted, as for Request::is(): bots probing for
+            // other software, files browsers ask for by themselves. The
+            // Twill admin is added.
+            'ignore' => [
+                'wp-*', '*.php', '.env', '.git/*', '.well-known/*', 'cgi-bin/*',
+                '*.map', 'favicon.ico', 'apple-touch-icon*', 'browserconfig.xml',
+            ],
+            // Past this many paths only the ones already there are counted.
+            'max_rows' => 10000,
+            // The checklist flags the paths with at least these hits.
+            'hits_to_check' => 10,
         ],
 
         'robots' => [
