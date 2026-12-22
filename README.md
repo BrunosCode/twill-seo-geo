@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, hreflang, the sitemap, redirects, the 404 log and `robots.txt` with the AI crawlers. Planned: structured data with publication dates, llms.txt, previews and checks in the SEO fields, images, IndexNow, verification codes.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log and `robots.txt` with the AI crawlers. Planned: llms.txt, previews and checks in the SEO fields, images, IndexNow, verification codes.
 
 ## Requirements
 
@@ -207,6 +207,51 @@ The same links, with the same codes and x-default, go in the sitemap (`xhtml:lin
 ```
 
 x-default is left out when the page has no URL in its locale. The checklist checks that every locale of `translatable.locales` has a valid code and that x-default is one of them, and, per model, `Linkable` and `ProvidesSeoData`.
+
+## Structured data
+
+`<x-seo-geo::head />` ends with one `<script type="application/ld+json">`: a schema.org graph whose nodes point to each other by `@id`. Search engines use it for rich results, AI engines to know who publishes what, and when.
+
+| Node | `@id` | When | From |
+| --- | --- | --- | --- |
+| `Organization` (or `organization.type`) | `{app.url}/#organization` | the site has a name | `organization.name`, else the site name; `logo`, `same_as` |
+| `WebSite` | `{app.url}/#website` | always | the site name; a `SearchAction` when `search_url` is set |
+| `WebPage` (or the page's type) | `{canonical}#webpage` | always | title, description, image, locale (its hreflang code), `datePublished`, `dateModified`, `breadcrumb` |
+| `Article`, `BlogPosting`, `NewsArticle` | `{canonical}#article` | the page's type is one of them; the page node stays `WebPage` | headline (social title, else title), image, dates (modified falls back to published), organization as author and publisher |
+| `BreadcrumbList` | `{canonical}#breadcrumb` | the page sets `breadcrumbs` | name and URL of each step, home first |
+| the page's own nodes | as they set them | the subject implements `ProvidesStructuredData`, or the controller calls `addStructuredData()` | `Product`, `Event`, `FAQPage` (`Schema::faq()`)... |
+
+The page's values come from `SeoData`:
+
+| Value | `HasSeoMetadata` gives | Set by hand |
+| --- | --- | --- |
+| `schemaType` | `$structuredDataType` of the model (`'Article'`, `'AboutPage'`...), else `WebPage` | `new SeoData(schemaType: 'ContactPage')` |
+| `publishedAt` | `publish_start_date`, else `created_at` (override `seoPublishedAt()`) | `publishedAt:` |
+| `modifiedAt` | `updated_at` (override `seoModifiedAt()`) | `modifiedAt:` |
+| `breadcrumbs` | none | `breadcrumbs: [['name' => 'Home', 'url' => …], …]` |
+
+```php
+class Post extends Model implements Linkable, ProvidesSeoData, ProvidesStructuredData
+{
+    use HasSeoMetadata;
+
+    public $structuredDataType = 'BlogPosting';
+    public $metadataDefaultOgType = 'article';
+
+    public function structuredData(): array
+    {
+        return [Schema::faq($this->faqs->pluck('answer', 'question')->all())];
+    }
+}
+```
+
+**Publication dates.** On pages with `og:type` `article` the dates also go in `article:published_time` and `article:modified_time`. AI engines weigh fresh content: keep `updated_at` meaningful (a save that changes nothing still moves it).
+
+The JSON is escaped for the `<script>` (`JSON_HEX_TAG`): a title can't close it. `enabled => false` removes the script; the Open Graph dates stay.
+
+The checklist checks the organization's name and logo and the search URL, links the Rich Results Test and the Schema Markup Validator of the home page, and per model checks `ProvidesSeoData` and whether the model says what it is (`$structuredDataType` or `ProvidesStructuredData`, else `Partial`). Validate a few real pages with the two tools: the package can't know if a `Product` misses its price.
+
+FAQ rich results are shown by Google only for some authoritative sites; the `FAQPage` stays useful to AI engines.
 
 ## Sitemap
 

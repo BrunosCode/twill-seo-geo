@@ -25,9 +25,20 @@
 @if ($siteName)
 <meta property="og:site_name" content="{{ $siteName }}">
 @endif
+@if ($seo->ogType === 'article' && $seo->publishedAt)
+<meta property="article:published_time" content="{{ $seo->publishedAt->format(DATE_ATOM) }}">
+@endif
+@if ($seo->ogType === 'article' && $seo->modifiedAt)
+<meta property="article:modified_time" content="{{ $seo->modifiedAt->format(DATE_ATOM) }}">
+@endif
 @if ($seo->twitterCard)
 <meta name="twitter:card" content="{{ $seo->twitterCard }}">
 @endif
 @if ($twitterSite)
 <meta name="twitter:site" content="{{ $twitterSite }}">
+@endif
+@if ($structuredData)
+<script type="application/ld+json">
+{!! $structuredData !!}
+</script>
 @endif

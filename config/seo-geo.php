@@ -4,6 +4,7 @@ use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalFeature;
 use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Hreflang\HreflangFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
+use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
@@ -116,6 +117,31 @@ return [
             // The locale of the URL for the users of other languages: null
             // for app.fallback_locale, false for no x-default.
             'x_default' => null,
+        ],
+
+        // schema.org JSON-LD in the head, one graph per page: the
+        // organization, the site, the page (with its dates and breadcrumbs),
+        // the article for the editorial types, and the page's own nodes.
+        'structured_data' => [
+            'enabled' => true,
+            'class' => StructuredDataFeature::class,
+            'organization' => [
+                // Organization, or a more precise type: LocalBusiness,
+                // Corporation, NewsMediaOrganization...
+                'type' => 'Organization',
+                // null: the site name.
+                'name' => null,
+                // URL or path of the logo, at least 112x112 px.
+                'logo' => null,
+                // The organization's profiles: LinkedIn, Instagram, Wikipedia...
+                'same_as' => [],
+            ],
+            // The site search, for a SearchAction:
+            // '/search?q={search_term_string}'. null: none.
+            'search_url' => null,
+            // Links in the checklist, over the Rich Results Test and the
+            // Schema Markup Validator of the home page.
+            'links' => [],
         ],
 
         // /sitemap.xml and a sitemap per locale, from the Linkable models in

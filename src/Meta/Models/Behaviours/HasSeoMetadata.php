@@ -6,6 +6,7 @@ use A17\Twill\Models\Behaviors\HasMedias;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 /**
@@ -66,7 +67,26 @@ trait HasSeoMetadata
             ogDescription: $this->seoMetadataValue($metadata, 'og_description') ?? $description,
             ogImage: $this->seoImage(),
             twitterCard: $this->seoMetadataValue($metadata, 'card_type') ?? $this->seoModelDefault('metadataDefaultCardType'),
+            publishedAt: $this->seoPublishedAt(),
+            modifiedAt: $this->seoModifiedAt(),
+            schemaType: $this->seoModelDefault('structuredDataType'),
         );
+    }
+
+    /** When the page was published: Twill's publish_start_date, else the creation. Override for another column. */
+    protected function seoPublishedAt(): ?DateTimeInterface
+    {
+        $date = $this->getAttribute('publish_start_date') ?? $this->getAttribute($this->getCreatedAtColumn());
+
+        return $date instanceof DateTimeInterface ? $date : null;
+    }
+
+    /** When the page last changed: the update time. Override for another column. */
+    protected function seoModifiedAt(): ?DateTimeInterface
+    {
+        $date = $this->getAttribute($this->getUpdatedAtColumn());
+
+        return $date instanceof DateTimeInterface ? $date : null;
     }
 
     /**

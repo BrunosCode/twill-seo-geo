@@ -2,6 +2,8 @@
 
 namespace BrunosCode\TwillSeoGeo\Core\Head;
 
+use DateTimeInterface;
+
 /**
  * The SEO values of a page. Null means "not set": SeoContext fills it from
  * the other values or from the site defaults.
@@ -26,6 +28,16 @@ final class SeoData
          * @var array<string, string>|null
          */
         public readonly ?array $alternates = null,
+        public readonly ?DateTimeInterface $publishedAt = null,
+        public readonly ?DateTimeInterface $modifiedAt = null,
+        /** The schema.org type of the page: WebPage when null; Article, BlogPosting, NewsArticle add an article node. */
+        public readonly ?string $schemaType = null,
+        /**
+         * The trail to the page, home first, the page last.
+         *
+         * @var list<array{name: string, url: string}>|null
+         */
+        public readonly ?array $breadcrumbs = null,
     ) {}
 
     /** A copy with some values changed, by name. */

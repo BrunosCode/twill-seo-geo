@@ -54,6 +54,8 @@ src/
 │   ├── Head/                       # SeoData, SeoContext, SiteDefaults, HeadFeature
 │   ├── Canonical/                  # CanonicalUrl, CanonicalFeature
 │   ├── Hreflang/                   # Hreflang (codes, x-default), HreflangFeature
+│   ├── StructuredData/             # StructuredDataGraph, ProvidesStructuredData, Schema,
+│   │                               # StructuredDataFeature
 │   ├── NotFound/                   # NotFoundLog, RecordNotFound (middleware)
 │   ├── Redirects/                  # RedirectRule, RedirectSource, RedirectResolver,
 │   │                               # LinkedUrls, HandleRedirects, RedirectProblems,

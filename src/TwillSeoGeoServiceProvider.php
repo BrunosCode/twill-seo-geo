@@ -23,6 +23,7 @@ use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapController;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataGraph;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
 use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
 use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
@@ -61,6 +62,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->scoped(SeoContext::class);
         $this->app->bind(SitemapSource::class, fn ($app) => $app->make(config('seo-geo.features.sitemap.source', DatabaseSitemapSource::class)));
         $this->app->bind(Hreflang::class, fn () => new Hreflang(config('seo-geo.features.hreflang', [])));
+        $this->app->bind(StructuredDataGraph::class, fn ($app) => new StructuredDataGraph($app->make(SiteDefaults::class), $app->make(Hreflang::class), config('seo-geo.features.structured_data', [])));
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
         $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
         $this->app->bind(NotFoundLog::class, fn ($app) => $app->make(config('seo-geo.features.not_found.log', DatabaseNotFoundLog::class)));
