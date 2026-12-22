@@ -176,7 +176,7 @@ it('lists the URLs of a record in its SEO browser', function () {
 });
 
 it('puts the sitemap browser in the SEO fieldset, read only', function () {
-    $browser = collect(SeoFieldset::make()->fields)->first(fn ($field) => $field instanceof Browser);
+    $browser = collect(SeoFieldset::make()->fields)->first(fn ($field) => $field instanceof Browser && str_contains($field->render()->render(), SitemapItem::BROWSER_FIELD));
 
     expect($browser)->not->toBeNull();
     expect($browser->render()->render())->toContain(SitemapItem::BROWSER_FIELD);
@@ -186,7 +186,7 @@ it('leaves the sitemap browser out when the sitemap is disabled', function () {
     config(['seo-geo.features.sitemap.enabled' => false]);
     app()->forgetInstance(FeatureRegistry::class);
 
-    expect(collect(SeoFieldset::make()->fields)->contains(fn ($field) => $field instanceof Browser))->toBeFalse();
+    expect(collect(SeoFieldset::make()->fields)->contains(fn ($field) => $field instanceof Browser && str_contains($field->render()->render(), SitemapItem::BROWSER_FIELD)))->toBeFalse();
 });
 
 it('checks the sitemap and the models', function () {

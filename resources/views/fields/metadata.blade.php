@@ -100,5 +100,19 @@
                 'note' => 'Updated when the page is saved. Leave a URL out in SEO → Sitemap.',
             ])
         @endif
+
+        @if (app(\BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry::class)->isEnabled('redirects'))
+            {{-- The redirects to the record, created when its URL changed. --}}
+            @formField('browser', [
+                'moduleName' => 'redirects',
+                'routePrefix' => 'seo',
+                'name' => \BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect::BROWSER_FIELD,
+                'label' => 'Redirects',
+                'max' => 100,
+                'sortable' => false,
+                'disabled' => true,
+                'note' => 'Old URLs of the page, redirected here. Edit them in SEO → Redirects.',
+            ])
+        @endif
     </details>
 </a17-inputframe>

@@ -5,6 +5,8 @@ use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
+use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
+use BrunosCode\TwillSeoGeo\Redirects\RedirectsFeature;
 use BrunosCode\TwillSeoGeo\Sitemap\DatabaseSitemapSource;
 use BrunosCode\TwillSeoGeo\Sitemap\SitemapFeature;
 
@@ -106,6 +108,30 @@ return [
             // Where the URLs come from: a class implementing
             // BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource.
             'source' => DatabaseSitemapSource::class,
+        ],
+
+        // Redirects from the redirects table (SEO → Redirects), the existing
+        // one included. A public URL of a record that changes redirects to
+        // the new one by itself.
+        'redirects' => [
+            'enabled' => true,
+            'class' => RedirectsFeature::class,
+            // Where the redirects come from: a class implementing
+            // BrunosCode\TwillSeoGeo\Core\Redirects\RedirectSource.
+            'source' => DatabaseRedirectSource::class,
+            // Laravel answers the redirects (global middleware). Off when
+            // nginx answers them: php artisan seo-geo:redirects:nginx.
+            'middleware' => true,
+            // Paths the middleware never redirects, as for Request::is();
+            // null: the Twill admin (twill.admin_app_path).
+            'except' => null,
+            // A 301 from the old URL when a record's public URL changes.
+            'on_url_change' => true,
+            // The locales of the redirects "in every locale"; null: the
+            // translatable.locales.
+            'locales' => null,
+            // The cache store of the redirects; null: the default one.
+            'cache_store' => null,
         ],
 
         'robots' => [

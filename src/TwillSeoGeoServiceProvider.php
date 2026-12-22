@@ -9,6 +9,11 @@ use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\Redirects\Commands\NginxRedirectsCommand;
+use BrunosCode\TwillSeoGeo\Core\Redirects\HandleRedirects;
+use BrunosCode\TwillSeoGeo\Core\Redirects\NginxRedirects;
+use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectResolver;
+use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectSource;
 use BrunosCode\TwillSeoGeo\Core\Robots\NoindexOutsideIndexableEnvironments;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsController;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
@@ -16,12 +21,16 @@ use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapController;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
+use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
+use BrunosCode\TwillSeoGeo\Redirects\Listeners\RedirectChangedUrl;
 use BrunosCode\TwillSeoGeo\Sitemap\Commands\SyncSitemapCommand;
 use BrunosCode\TwillSeoGeo\Sitemap\DatabaseSitemapSource;
+use BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
@@ -36,6 +45,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             ->hasConfigFile('seo-geo')
             ->hasViews()
             ->hasCommand(SyncSitemapCommand::class)
+            ->hasCommand(NginxRedirectsCommand::class)
             ->hasInstallCommand(function (InstallCommand $command) {
                 $command->publishConfigFile()->publish('seo-geo-settings');
             });
@@ -47,6 +57,9 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->scoped(SeoContext::class);
         $this->app->bind(SitemapSource::class, fn ($app) => $app->make(config('seo-geo.features.sitemap.source', DatabaseSitemapSource::class)));
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
+        $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
+        $this->app->bind(RedirectResolver::class, fn ($app) => new RedirectResolver($app->make(RedirectSource::class), $this->redirectLocales()));
+        $this->app->bind(NginxRedirects::class, fn ($app) => new NginxRedirects($app->make(RedirectSource::class), $this->redirectLocales()));
     }
 
     public function packageBooted(): void
@@ -66,6 +79,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
 
         $this->registerPublicRoutes();
         $this->registerSitemap();
+        $this->registerRedirects();
         $this->registerSettingsGroup();
         $this->registerAdminRoutes();
 
@@ -111,6 +125,42 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             true,
             false,
         );
+    }
+
+    protected function registerRedirects(): void
+    {
+        if (! $this->app->make(FeatureRegistry::class)->isEnabled('redirects')) {
+            return;
+        }
+
+        if (config('seo-geo.features.redirects.except') === null) {
+            $admin = trim((string) config('twill.admin_app_path', 'admin'), '/');
+            config(['seo-geo.features.redirects.except' => $admin !== '' ? [$admin, $admin.'/*'] : []]);
+        }
+
+        // Global and before the routing: also URLs no route answers any more.
+        if (config('seo-geo.features.redirects.middleware', true)) {
+            $this->app->make(Kernel::class)->pushMiddleware(HandleRedirects::class);
+        }
+
+        Event::listen(SitemapUrlChanged::class, RedirectChangedUrl::class);
+
+        TwillCapsules::registerPackageCapsule(
+            'Redirects',
+            'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\Redirects',
+            __DIR__.'/Twill/Capsules/Redirects',
+            null,
+            true,
+            false,
+        );
+    }
+
+    /** @return list<string> */
+    protected function redirectLocales(): array
+    {
+        $locales = config('seo-geo.features.redirects.locales') ?? config('translatable.locales') ?? [config('app.locale')];
+
+        return array_values(array_filter(array_map(fn ($locale) => is_string($locale) ? $locale : null, (array) $locales)));
     }
 
     /**
@@ -179,6 +229,13 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             $config['seo']['primary_navigation']['sitemapItems'] = [
                 'title' => 'Sitemap',
                 'route' => $prefix.'seo.sitemapItems.index',
+            ];
+        }
+
+        if ($this->app->make(FeatureRegistry::class)->isEnabled('redirects')) {
+            $config['seo']['primary_navigation']['redirects'] = [
+                'title' => 'Redirects',
+                'route' => $prefix.'seo.redirects.index',
             ];
         }
 

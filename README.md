@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, the sitemap and `robots.txt`. Planned: redirects, structured data, hreflang, publication dates, llms.txt.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, the sitemap, redirects and `robots.txt`. Planned: structured data, hreflang, publication dates, llms.txt.
 
 ## Requirements
 
@@ -234,13 +234,51 @@ flowchart TD
     F -- "URL, no row" --> G["Create the row, published<br/>(in the sitemap)"]
     F -- "row, same URL" --> H[Update last_modified_at]
     F -- "row, different URL" --> I["Fire SitemapUrlChanged<br/>(old URL, new URL, wasIncluded)"]
-    I --> J["Update URL and last_modified_at<br/>published kept: an editor's choice survives"]
+    I --> R["301 from the old URL<br/>(see Redirects)"]
+    R --> J["Update URL and last_modified_at<br/>published kept: an editor's choice survives"]
     F -- "row, no URL any more" --> K["Delete the row<br/>no event"]
 ```
 
-`SitemapUrlChanged` (record, locale, old and new URL, `wasIncluded` = the row was in the sitemap) fires only for a URL that was public: the record had a row, so it was visible at its last sync. A page not visible before (unpublished, not published in that locale, new) fires nothing; so does a page that stops being visible, whose rows are deleted: when it comes back with another URL, there is no old URL to follow.
+`SitemapUrlChanged` (record, locale, old and new URL, `wasIncluded` = the row was in the sitemap) fires only for a URL that was public: the record had a row, so it was visible at its last sync. A page not visible before (unpublished, not published in that locale, new) fires nothing; so does a page that stops being visible, whose rows are deleted: when it comes back with another URL, there is no old URL to follow. The package listens to it to [redirect the old URL](#redirects).
 
 `seo-geo.features.sitemap.source` swaps where the URLs come from (a class implementing `Core\Sitemap\SitemapSource`). The checklist checks the table, the routes, a static `public/sitemap.xml`, and for each model `Linkable` and `HandleSitemap`.
+
+## Redirects
+
+Redirects from a path to a path or an absolute URL, kept in the `redirects` table and edited in **SEO → Redirects**. The table is the one many Twill projects already have (`source`, `destination`, `status`, `auto_prepend_locale`): the migration creates it when missing, and otherwise only adds `redirectable_type` / `redirectable_id`, so the redirects already there keep working. An app that has its own redirects module, model and middleware on that table removes them: the package's do the same job, and two modules on one table, or two middleware, are confusing.
+
+**Matching.** Exact path only, no patterns: `/old/page` matches `/old/page` and `/old/page/`, not `/old/page/more`. Paths are compared decoded and without the slashes around them, so `old/page` and `/old/page/` in the table are the same. The query string of the request is kept (appended to the destination's). Only GET and HEAD are redirected. With **In every locale** (`auto_prepend_locale`), `old` matches `/{locale}/old` for every locale of the site and leads to `/{locale}/destination`. With two redirects for the same source, the oldest wins.
+
+**Who answers.** By default Laravel, with a global middleware that runs before the routing (so URLs no route answers any more are redirected too) and skips the Twill admin (`except`). The redirects are cached in the default cache store until one changes. To let nginx answer them instead, write them as nginx rules at deploy and include the file in the server block:
+
+```bash
+php artisan seo-geo:redirects:nginx --output=storage/app/seo-geo/redirects.conf
+```
+
+```nginx
+location = "/old/page" { return 301 "/new/page$is_args$args"; }
+```
+
+The middleware can stay on (`middleware => true`): it answers what nginx doesn't, such as the redirects created after the deploy or paths the command skips (spaces, quotes, `$`, `;`, braces). Which one to use is the project's choice; nginx only sees the redirects that existed at the last deploy.
+
+**When a URL changes.** When a public URL of a record changes (`SitemapUrlChanged`, see [the sitemap flow](#how-the-sitemap-urls-are-updated)), the package adds a 301 from the old URL to the new one, linked to the record. Only URLs that were public get one: the record was published and visible in that locale at its last sync, so a draft renamed before going live leaves nothing. In the same step it keeps the redirects short and the page reachable:
+
+| Before | After |
+| --- | --- |
+| no redirect from the old URL | `old → new` created, linked to the record |
+| a redirect from the old URL (an editor's, or an older change) | it now leads to the new URL, linked to the record, published, 301 |
+| redirects leading to the old URL (`older → old`) | they lead to the new URL: no chain |
+| a redirect from the new URL (the page goes back to an old title) | deleted: it would hide the page, or loop |
+
+The redirects "in every locale" are left alone. `on_url_change => false` turns this off.
+
+The record's SEO accordion lists the redirects linked to it in a read-only Twill browser, each linked to its edit page.
+
+**Checks.** The checklist checks the table, says who answers the redirects, and lists duplicates (only the oldest works), loops (the browser gives up) and chains (each hop costs a request: point the first redirect to the last destination).
+
+`seo-geo.features.redirects.source` swaps where the redirects come from (a class implementing `Core\Redirects\RedirectSource`).
+
+**Not covered:** patterns or regular expressions, redirects per domain or per country (the `country` column of some tables is ignored), 410 Gone, import and export of spreadsheets.
 
 ## robots.txt
 

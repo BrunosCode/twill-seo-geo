@@ -3,9 +3,12 @@
 namespace BrunosCode\TwillSeoGeo\Sitemap\Repositories\Behaviours;
 
 use A17\Twill\Models\Contracts\TwillModelContract;
+use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Sitemap\SitemapSync;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * The repository hooks of HandleSitemap. Do not use this trait directly.
@@ -62,6 +65,18 @@ trait SitemapHooks
             ])
             ->values()
             ->all();
+
+        if (app(FeatureRegistry::class)->isEnabled('redirects') && Schema::hasColumn('redirects', 'redirectable_type')) {
+            $fields['browsers'][Redirect::BROWSER_FIELD] = Redirect::query()->of($object)->orderByDesc('id')->get()
+                ->map(fn (Redirect $redirect) => [
+                    'id' => $redirect->id,
+                    'name' => $redirect->source.' → '.$redirect->destination.($redirect->published ? '' : ' (off)'),
+                    'edit' => moduleRoute('redirects', 'seo', 'edit', [$redirect->id]),
+                    'endpointType' => $redirect->getMorphClass(),
+                ])
+                ->values()
+                ->all();
+        }
 
         return $fields;
     }

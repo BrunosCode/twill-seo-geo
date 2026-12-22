@@ -22,7 +22,7 @@ composer serve
 
 The admin is at `http://localhost:8000/admin`, credentials `test@test.test` / `test@test.test`. The SEO checklist is at `/admin/seo/status`.
 
-The workbench has a demo module, **Pages** (`workbench/app`), with the SEO fieldset: the seeder creates a page with SEO fields and one without. Pages implement `Linkable`: see them in SEO → Sitemap and at `/sitemap.xml`. Their public pages, with the head tags, are at `/en/pages/{id}` and `/it/pages/{id}`; the SEO settings are at **SEO → Settings** (testbench.yaml links their view into the skeleton; the tests point `settings_section` elsewhere so they don't see it). Its namespace is `Workbench\App` (`twill.namespace`), and `WorkbenchServiceProvider` registers its routes (`workbench/routes/twill.php`) and navigation, because Twill looks for them in the app.
+The workbench has a demo module, **Pages** (`workbench/app`), with the SEO fieldset: the seeder creates a page with SEO fields and one without. Pages implement `Linkable`: see them in SEO → Sitemap and at `/sitemap.xml`. Their public pages, with the head tags, are at `/en/pages/{id}/{slug}` and `/it/pages/{id}/{slug}`: rename a page to see the redirect from its old URL in its SEO accordion and in SEO → Redirects; the SEO settings are at **SEO → Settings** (testbench.yaml links their view into the skeleton; the tests point `settings_section` elsewhere so they don't see it). Its namespace is `Workbench\App` (`twill.namespace`), and `WorkbenchServiceProvider` registers its routes (`workbench/routes/twill.php`) and navigation, because Twill looks for them in the app.
 
 To reset the database, delete `vendor/orchestra/testbench-core/laravel/database/database.sqlite` and run `composer build` again.
 
@@ -53,6 +53,8 @@ src/
 │   │                               # Coverage, FeatureRegistry, StatusReport
 │   ├── Head/                       # SeoData, SeoContext, SiteDefaults, HeadFeature
 │   ├── Canonical/                  # CanonicalUrl, CanonicalFeature
+│   ├── Redirects/                  # RedirectRule, RedirectSource, RedirectResolver,
+│   │                               # HandleRedirects, RedirectProblems, NginxRedirects
 │   ├── Sitemap/                    # Linkable, SitemapEntry, SitemapSource,
 │   │                               # SitemapWriter, SitemapController
 │   ├── View/Components/Head.php    # <x-seo-geo::head />
@@ -62,13 +64,16 @@ src/
 │                                   # TwillSettingsSiteDefaults, SetsSeoMetadata
 ├── Sitemap/                        # SitemapSync, HandleSitemap, DatabaseSitemapSource,
 │                                   # SitemapFeature, sync command
+├── Redirects/                      # DatabaseRedirectSource, RedirectsFeature,
+│                                   # RedirectChangedUrl (301 on a change of URL)
 ├── Twill/Capsules/SitemapItems/    # SEO → Sitemap: the sitemap_items module
+├── Twill/Capsules/Redirects/       # SEO → Redirects: the redirects module
 ├── Http/Controllers/
 │   └── SeoStatusController.php     # Admin checklist page
 └── TwillSeoGeoServiceProvider.php  # Config, views, routes, navigation
 
 config/seo-geo.php                  # Features and models
-database/migrations/                # metadata tables (twill-metadata schema), sitemap_items
+database/migrations/                # metadata tables (twill-metadata schema), sitemap_items, redirects
 resources/views/head.blade.php      # The head tags
 resources/views/status/             # Checklist page
 resources/views/fields/             # @seoGeoFields, @seoGeoSettings

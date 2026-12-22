@@ -7,4 +7,4 @@ Route::get('/', function () {
     return redirect(route('admin.login'));
 });
 
-Route::get('/{locale}/pages/{page}', [PageController::class, 'show'])->whereIn('locale', ['en', 'it']);
+Route::get('/{locale}/pages/{page}/{slug?}', [PageController::class, 'show'])->whereIn('locale', ['en', 'it']);

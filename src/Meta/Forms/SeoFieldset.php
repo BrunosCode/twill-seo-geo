@@ -9,6 +9,7 @@ use A17\Twill\Services\Forms\Fields\Medias;
 use A17\Twill\Services\Forms\Fields\Select;
 use A17\Twill\Services\Forms\Fieldset;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 
 /**
@@ -86,6 +87,19 @@ class SeoFieldset
                 ->sortable(false)
                 ->disabled()
                 ->note('Updated when the page is saved. Leave a URL out in SEO → Sitemap.');
+        }
+
+        // The redirects to the record, created when its URL changed (HandleSitemap).
+        if (app(FeatureRegistry::class)->isEnabled('redirects')) {
+            $fields[] = Browser::make()
+                ->name(Redirect::BROWSER_FIELD)
+                ->label('Redirects')
+                ->modules([Redirect::class])
+                ->routePrefix('seo')
+                ->max(100)
+                ->sortable(false)
+                ->disabled()
+                ->note('Old URLs of the page, redirected here. Edit them in SEO → Redirects.');
         }
 
         return Fieldset::make()
