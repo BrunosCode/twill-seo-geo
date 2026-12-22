@@ -24,7 +24,7 @@ The install command publishes `config/seo-geo.php`.
 The admin page **SEO → Checklist** (`/admin/seo/status`) runs the checks of every feature listed in `config/seo-geo.php`:
 
 - **Features**: each feature, enabled or not, with its site-wide checks, what to fix when one fails, and links to its public files.
-- **Models**: for each model in `seo-geo.models`, whether it implements each per-model feature (`Implemented`, `Partial`, `Missing`) and which checks fail.
+- **Models**: for each model in `seo-geo.models`, whether it implements each per-model feature (`Implemented`, `Partial`, `Missing`), which checks fail, and what it gives the feature (for structured data, its types: `WebPage + Product`).
 
 ```php
 // config/seo-geo.php
@@ -249,7 +249,7 @@ class Post extends Model implements Linkable, ProvidesSeoData, ProvidesStructure
 
 The JSON is escaped for the `<script>` (`JSON_HEX_TAG`): a title can't close it. `enabled => false` removes the script; the Open Graph dates stay.
 
-The checklist checks the organization's name and logo and the search URL, links the Rich Results Test and the Schema Markup Validator of the home page, and per model checks `ProvidesSeoData` and whether the model says what it is (`$structuredDataType` or `ProvidesStructuredData`, else `Partial`). Validate a few real pages with the two tools: the package can't know if a `Product` misses its price.
+The checklist checks the organization's name and logo and the search URL, links the Rich Results Test and the Schema Markup Validator of the home page, and per model checks `ProvidesSeoData` and whether the model says what it is (`$structuredDataType` or `ProvidesStructuredData`, else `Partial`). Under it, the model's types: the page node (`WebPage`, or `$structuredDataType`; `WebPage + BlogPosting` for an editorial type), then the `@type`s of its own nodes, read from its first record ("its own nodes (none on its first record)" when it has none, or no record). Nodes a controller adds with `addStructuredData()` aren't seen. Validate a few real pages with the two tools: the package can't know if a `Product` misses its price.
 
 FAQ rich results are shown by Google only for some authoritative sites; the `FAQPage` stays useful to AI engines.
 
@@ -564,7 +564,7 @@ class SearchPageFeature extends BaseFeature
 }
 ```
 
-Override `appliesToModels()` and `modelChecks()` for a feature implemented per model: the checklist adds it as a column of the models table.
+Override `appliesToModels()` and `modelChecks()` for a feature implemented per model: the checklist adds it as a column of the models table. `modelSummary()` returns a line shown under the coverage (null: none).
 
 ## Development
 

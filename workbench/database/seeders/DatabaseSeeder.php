@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Workbench\App\Repositories\EventRepository;
 use Workbench\App\Repositories\FaqRepository;
+use Workbench\App\Repositories\HomepageRepository;
 use Workbench\App\Repositories\PageRepository;
 use Workbench\App\Repositories\PostRepository;
 use Workbench\App\Repositories\ProductRepository;
@@ -59,13 +60,20 @@ class DatabaseSeeder extends Seeder
         ]);
     }
 
-    /** One record per structured data type: BlogPosting, Product, Event, FAQPage. */
+    /** The home singleton, and one record per structured data type: BlogPosting, Product, Event, FAQPage. */
     private function seedStructuredDataDemos(): void
     {
         $languages = [
             ['value' => 'en', 'published' => true],
             ['value' => 'it', 'published' => true],
         ];
+
+        app(HomepageRepository::class)->create([
+            'published' => true,
+            'title' => ['en' => 'Home', 'it' => 'Home'],
+            'description' => ['en' => 'The demo site of the package.', 'it' => 'Il sito demo del pacchetto.'],
+            'languages' => $languages,
+        ]);
 
         app(PostRepository::class)->create([
             'published' => true,

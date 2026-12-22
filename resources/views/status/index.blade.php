@@ -92,6 +92,9 @@
                                 @php($coverage = $report->coverage($feature, $model))
                                 <td style="padding: 12px 16px 12px 0;" data-feature="{{ $key }}">
                                     <span style="{{ $coverageStyle[$coverage->value] }}">{{ ucfirst($coverage->value) }}</span>
+                                    @if($summary = $report->summary($feature, $model))
+                                        <div style="font-size: 12px; margin-top: 4px;" data-summary>{{ $summary }}</div>
+                                    @endif
                                     @foreach($report->modelChecks($feature, $model) as $check)
                                         @unless($check->passed)
                                             <div style="color: #718096; font-size: 12px; margin-top: 4px;">✗ {{ $check->label }}</div>

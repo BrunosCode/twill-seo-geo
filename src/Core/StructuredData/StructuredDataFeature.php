@@ -6,6 +6,9 @@ use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
 use BrunosCode\TwillSeoGeo\Core\Status\Check;
+use Illuminate\Database\Eloquent\Model;
+use ReflectionClass;
+use Throwable;
 
 /** schema.org JSON-LD in the head: organization, site, page, article, breadcrumbs. */
 class StructuredDataFeature extends BaseFeature
@@ -61,5 +64,55 @@ class StructuredDataFeature extends BaseFeature
                 'Set $structuredDataType (Article, Product...) or implement '.ProvidesStructuredData::class.' on '.$model.'.',
             ),
         ];
+    }
+
+    /**
+     * The types of the model's page: the page node ($structuredDataType, else
+     * WebPage; an editorial type is a WebPage plus the article), then the
+     * types of its own nodes, read from its first record.
+     */
+    public function modelSummary(string $model): ?string
+    {
+        if (! is_subclass_of($model, ProvidesSeoData::class)) {
+            return null;
+        }
+
+        $declared = (new ReflectionClass($model))->getDefaultProperties()['structuredDataType'] ?? null;
+        $page = is_string($declared) && $declared !== '' ? $declared : 'WebPage';
+        $types = in_array($page, StructuredDataGraph::ARTICLE_TYPES, true) ? ['WebPage', $page] : [$page];
+
+        if (is_subclass_of($model, ProvidesStructuredData::class)) {
+            $own = $this->ownNodeTypes($model);
+            $types = [...$types, ...($own ?: ['its own nodes (none on its first record)'])];
+        }
+
+        return implode(' + ', array_unique($types));
+    }
+
+    /**
+     * The @types of the nodes of the model's first record; null when there
+     * is no record or it can't be read.
+     *
+     * @param  class-string  $model
+     * @return list<string>|null
+     */
+    protected function ownNodeTypes(string $model): ?array
+    {
+        try {
+            $record = is_subclass_of($model, Model::class) ? $model::query()->first() : null;
+
+            if (! $record instanceof ProvidesStructuredData) {
+                return null;
+            }
+
+            return collect($record->structuredData())
+                ->flatMap(fn (array $node) => (array) ($node['@type'] ?? []))
+                ->filter(fn ($type) => is_string($type) && $type !== '')
+                ->unique()
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return null;
+        }
     }
 }

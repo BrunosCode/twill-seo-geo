@@ -1,9 +1,11 @@
 <?php
 
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
+use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataFeature;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\FakeModelFeature;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\FullyImplemented;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\HalfImplemented;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 
 beforeEach(function () {
     view()->prependNamespace('twill', __DIR__.'/Fixtures/views');
@@ -62,6 +64,18 @@ it('shows how much of each per-model feature the models implement', function () 
             'data-model="'.HalfImplemented::class.'"', '>Partial</span>', '✗ Uses FakeSeoTrait',
         ], false)
         ->assertSee('Class not found');
+});
+
+it('shows what each model gives a feature under its coverage', function () {
+    config([
+        'seo-geo.features' => ['structured_data' => ['enabled' => true, 'class' => StructuredDataFeature::class]],
+        'seo-geo.models' => [Article::class],
+    ]);
+
+    $this->withoutMiddleware()
+        ->get(route('admin.seo.status.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['data-model="'.Article::class.'"', '<div style="font-size: 12px; margin-top: 4px;" data-summary>WebPage</div>'], false);
 });
 
 it('tells how to enable a disabled feature', function () {

@@ -132,3 +132,50 @@ it('checks the organization and links the validators', function () {
         ->and($feature->links()['Rich Results Test'])->toBe('https://search.google.com/test/rich-results?url=https%3A%2F%2Fwww.example.test%2F')
         ->and(collect($feature->modelChecks(Article::class))->first()->passed)->toBeTrue();
 });
+
+it('sums up the types of each model in the checklist', function () {
+    $feature = app(FeatureRegistry::class)->get('structured_data');
+    $post = new class implements ProvidesSeoData
+    {
+        public $structuredDataType = 'BlogPosting';
+
+        public function seoData(): SeoData
+        {
+            return new SeoData;
+        }
+    };
+    $unread = new class implements ProvidesSeoData, ProvidesStructuredData
+    {
+        public function seoData(): SeoData
+        {
+            return new SeoData;
+        }
+
+        public function structuredData(): array
+        {
+            return [['@type' => 'Product']];
+        }
+    };
+
+    expect($feature->modelSummary(Article::class))->toBe('WebPage')
+        ->and($feature->modelSummary($post::class))->toBe('WebPage + BlogPosting')
+        ->and($feature->modelSummary($unread::class))->toBe('WebPage + its own nodes (none on its first record)')
+        ->and($feature->modelSummary(stdClass::class))->toBeNull();
+});
+
+it('reads the own node types from the first record of the model', function () {
+    createArticlesTables();
+    $product = new class extends Article implements ProvidesStructuredData
+    {
+        public $structuredDataType = 'ItemPage';
+
+        public function structuredData(): array
+        {
+            return [['@type' => 'Product'], ['@type' => ['Product', 'Thing']], Schema::faq(['Q?' => 'A.'])];
+        }
+    };
+    $product::query()->create(['published' => true]);
+
+    expect(app(FeatureRegistry::class)->get('structured_data')->modelSummary($product::class))
+        ->toBe('ItemPage + Product + Thing + FAQPage');
+});

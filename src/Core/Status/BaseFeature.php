@@ -49,6 +49,11 @@ abstract class BaseFeature implements Feature
         return [];
     }
 
+    public function modelSummary(string $model): ?string
+    {
+        return null;
+    }
+
     /** @return array<string, string> */
     protected function deducedLinks(): array
     {

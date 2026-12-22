@@ -9,6 +9,13 @@
     @if ($page->description)
         <p>{{ $page->description }}</p>
     @endif
+    @isset($links)
+        <ul>
+            @foreach ($links as $link)
+                <li><a href="{{ $link->publicUrl() }}">{{ $link->title }}</a></li>
+            @endforeach
+        </ul>
+    @endisset
     @if ($page instanceof \Workbench\App\Models\Faq)
         <dl>
             @foreach ($page->questionsInLocale() as $question => $answer)

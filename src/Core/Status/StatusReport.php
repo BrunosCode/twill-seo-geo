@@ -62,6 +62,11 @@ class StatusReport
         return $this->modelExists($model) ? $feature->modelChecks($model) : [];
     }
 
+    public function summary(Feature $feature, string $model): ?string
+    {
+        return $this->modelExists($model) ? $feature->modelSummary($model) : null;
+    }
+
     public function coverage(Feature $feature, string $model): Coverage
     {
         return Coverage::of($this->modelChecks($feature, $model));

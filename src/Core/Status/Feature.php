@@ -42,4 +42,12 @@ interface Feature
      * @return list<Check>
      */
     public function modelChecks(string $model): array;
+
+    /**
+     * What one of the models in config('seo-geo.models') gives this feature,
+     * shown under its coverage (the structured data types...); null: nothing.
+     *
+     * @param  class-string  $model
+     */
+    public function modelSummary(string $model): ?string;
 }
