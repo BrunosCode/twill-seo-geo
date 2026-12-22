@@ -9,11 +9,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * A redirect of the redirects table. Created by editors or, on a change of
- * URL of a Linkable record, by the package: then it points to the record.
+ * A redirect of the redirects table, to a fixed path or URL (destination) or
+ * to a record (redirectable, with the locale of its URL): then it follows
+ * the record's URL. Created by editors or, when a public URL of a record
+ * changes, by the package.
  *
  * @property string $source
- * @property string $destination
+ * @property string|null $destination
+ * @property string|null $locale
  * @property int $status
  * @property bool $auto_prepend_locale
  * @property bool $published
@@ -25,11 +28,14 @@ class Redirect extends Model
     /** The browser field of the SEO fieldset that lists a record's redirects. */
     public const BROWSER_FIELD = 'seo_geo_redirects';
 
+    /** The browser field of the redirect form that picks the record. */
+    public const TARGET_FIELD = 'redirectable';
+
     public const STATUSES = [301 => '301 Moved Permanently', 302 => '302 Found', 307 => '307 Temporary Redirect', 308 => '308 Permanent Redirect'];
 
     protected $table = 'redirects';
 
-    protected $fillable = ['published', 'source', 'destination', 'status', 'auto_prepend_locale', 'redirectable_type', 'redirectable_id'];
+    protected $fillable = ['published', 'source', 'destination', 'status', 'auto_prepend_locale', 'redirectable_type', 'redirectable_id', 'locale'];
 
     protected $casts = [
         'published' => 'boolean',
@@ -45,9 +51,25 @@ class Redirect extends Model
         static::deleted($forget);
     }
 
+    /** The record the redirect leads to, if linked. */
     public function redirectable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function isLinked(): bool
+    {
+        return $this->redirectable_type !== null && $this->redirectable_id !== null;
+    }
+
+    /** "Page #3 · en", or the fixed destination. */
+    public function destinationLabel(): string
+    {
+        if (! $this->isLinked()) {
+            return (string) $this->destination;
+        }
+
+        return class_basename((string) $this->redirectable_type).' #'.$this->redirectable_id.($this->locale ? ' · '.$this->locale : '');
     }
 
     /** @param  Builder<Redirect>  $query */
@@ -58,6 +80,14 @@ class Redirect extends Model
 
     public function toRule(): RedirectRule
     {
-        return new RedirectRule($this->source, $this->destination, $this->status ?: 301, $this->auto_prepend_locale);
+        return new RedirectRule(
+            $this->source,
+            (string) $this->destination,
+            $this->status ?: 301,
+            $this->auto_prepend_locale,
+            $this->redirectable_type,
+            $this->redirectable_id,
+            $this->locale,
+        );
     }
 }

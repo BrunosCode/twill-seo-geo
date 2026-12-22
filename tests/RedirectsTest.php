@@ -9,20 +9,31 @@ use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Repositories\RedirectRepository;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     migrateSeoGeo();
     createArticlesTables();
-    Route::get('/en/articles/{slug}', fn () => 'article');
+    Route::get('/{locale}/articles/{slug}', fn () => 'article');
     $this->repository = app(ArticleRepository::class);
 });
 
 function redirect_(string $source, string $destination, array $attributes = []): Redirect
 {
     return Redirect::create($attributes + ['published' => true, 'source' => $source, 'destination' => $destination, 'status' => 301]);
+}
+
+function bothLocalesArticle(): array
+{
+    return [
+        'published' => true,
+        'title' => ['en' => 'Hello', 'it' => 'Ciao'],
+        'languages' => [['value' => 'en', 'published' => true], ['value' => 'it', 'published' => true]],
+    ];
 }
 
 function englishArticle(string $title, bool $published = true): array
@@ -78,9 +89,14 @@ it('redirects the old URL when a public URL changes', function () {
 
     $redirect = Redirect::query()->sole();
     expect($redirect->source)->toBe('/en/articles/hello')
-        ->and($redirect->destination)->toBe('/en/articles/hello-again')
-        ->and($redirect->redirectable_id)->toBe($article->id);
+        ->and($redirect->destination)->toBeNull()
+        ->and($redirect->redirectable_id)->toBe($article->id)
+        ->and($redirect->locale)->toBe('en');
     $this->get('/en/articles/hello')->assertRedirect('http://localhost/en/articles/hello-again');
+
+    // Linked to the record: it follows the next URL without being updated.
+    DB::table('article_translations')->where('locale', 'en')->update(['title' => 'Third']);
+    $this->get('/en/articles/hello')->assertRedirect('http://localhost/en/articles/third');
 });
 
 it('leaves no redirect for a URL that was never public', function () {
@@ -97,18 +113,18 @@ it('keeps the redirects of a record short and its page reachable', function () {
     $this->repository->update($article->id, englishArticle('Two'));
     $this->repository->update($article->id, englishArticle('Three'));
 
-    expect(Redirect::query()->pluck('destination', 'source')->all())->toBe([
-        '/en/articles/one' => '/en/articles/three',
-        '/en/articles/two' => '/en/articles/three',
-    ]);
+    $fixed = redirect_('/campaign', '/en/articles/three'); // an editor's, to the URL about to change
+    $this->repository->update($article->id, englishArticle('Four'));
+
+    expect(Redirect::query()->orderBy('id')->get()->map->destinationLabel()->all())
+        ->toBe(array_fill(0, 4, 'Article #1 · en')) // one, two, campaign, three
+        ->and($fixed->fresh()->isLinked())->toBeTrue();
+    $this->get('/campaign')->assertRedirect('http://localhost/en/articles/four');
 
     // Back to the first title: its redirect would hide the page.
     $this->repository->update($article->id, englishArticle('One'));
 
-    expect(Redirect::query()->pluck('destination', 'source')->all())->toBe([
-        '/en/articles/two' => '/en/articles/one',
-        '/en/articles/three' => '/en/articles/one',
-    ]);
+    expect(Redirect::query()->pluck('source')->all())->toBe(['/en/articles/two', '/campaign', '/en/articles/three', '/en/articles/four']);
     $this->get('/en/articles/one')->assertOk();
 });
 
@@ -128,7 +144,7 @@ it('lists the redirects of a record in its SEO browser', function () {
     $items = $this->repository->getFormFields($article->fresh())['browsers'][Redirect::BROWSER_FIELD];
 
     expect($items)->toHaveCount(1)
-        ->and($items[0]['name'])->toBe('/en/articles/hello → /en/articles/bye')
+        ->and($items[0]['name'])->toBe('/en/articles/hello → this page (en)')
         ->and($items[0]['edit'])->toContain('/admin/seo/redirects/');
     expect(collect(SeoFieldset::make()->fields)->contains(
         fn ($field) => $field instanceof Browser && str_contains($field->render()->render(), Redirect::BROWSER_FIELD)
@@ -185,4 +201,72 @@ it('reads no redirects before the migrations, and caches nothing', function () {
 
     expect(app(DatabaseRedirectSource::class)->rules())->toBe([])
         ->and(cache()->has(DatabaseRedirectSource::CACHE_KEY))->toBeFalse();
+});
+
+function linkedTo(Model $article, string $source, array $attributes = []): Redirect
+{
+    return Redirect::create($attributes + [
+        'published' => true,
+        'source' => $source,
+        'status' => 301,
+        'redirectable_type' => $article->getMorphClass(),
+        'redirectable_id' => $article->id,
+    ]);
+}
+
+it('leads a linked redirect to the record URL in the right locale', function () {
+    $article = $this->repository->create(bothLocalesArticle());
+
+    linkedTo($article, '/promo'); // no locale: the default one
+    linkedTo($article, '/promo-it', ['locale' => 'it']);
+    linkedTo($article, '/it/old'); // the locale the source starts with
+    linkedTo($article, '/old-everywhere', ['auto_prepend_locale' => true]);
+
+    $this->get('/promo')->assertRedirect('http://localhost/en/articles/hello');
+    $this->get('/promo-it')->assertRedirect('http://localhost/it/articles/ciao');
+    $this->get('/it/old')->assertRedirect('http://localhost/it/articles/ciao');
+    $this->get('/it/old-everywhere')->assertRedirect('http://localhost/it/articles/ciao');
+});
+
+it('answers 404 when the linked record has no URL, unless there is a fixed destination too', function () {
+    $article = $this->repository->create(englishArticle('Hello'));
+    linkedTo($article, '/gone');
+    linkedTo($article, '/gone-with-fallback', ['destination' => '/fallback']);
+
+    $this->repository->update($article->id, englishArticle('Hello', published: false));
+
+    $this->get('/gone')->assertNotFound();
+    $this->get('/gone-with-fallback')->assertRedirect('http://localhost/fallback');
+
+    $checks = collect(app(FeatureRegistry::class)->get('redirects')->checks())->keyBy('label');
+    expect($checks['Every redirect to a record finds its URL']->passed)->toBeFalse()
+        ->and($checks['Every redirect to a record finds its URL']->detail)->toContain('/gone');
+});
+
+it('saves the destination chosen in the form', function () {
+    $article = $this->repository->create(englishArticle('Hello'));
+    $redirects = app(RedirectRepository::class);
+    $browser = ['browsers' => [Redirect::TARGET_FIELD => [['id' => $article->id, 'endpointType' => $article->getMorphClass()]]]];
+
+    $redirect = $redirects->create(['source' => '/a', 'destination' => '/stale', 'locale' => 'en', 'destination_type' => 'record', 'published' => true] + $browser);
+
+    expect($redirect->isLinked())->toBeTrue()
+        ->and($redirect->destination)->toBeNull()
+        ->and($redirects->getFormFields($redirect)['destination_type'])->toBe('record')
+        ->and($redirects->getFormFields($redirect)['browsers'][Redirect::TARGET_FIELD][0]['name'])->toBe('Hello');
+
+    $redirects->update($redirect->id, ['source' => '/a', 'destination' => '/fixed', 'destination_type' => 'path', 'locale' => 'en'] + $browser);
+
+    expect($redirect->fresh()->isLinked())->toBeFalse()
+        ->and($redirect->fresh()->destination)->toBe('/fixed')
+        ->and($redirect->fresh()->locale)->toBeNull();
+});
+
+it('writes linked redirects for nginx with the record URL of the moment', function () {
+    $article = $this->repository->create(englishArticle('Hello'));
+    linkedTo($article, '/promo');
+
+    Artisan::call('seo-geo:redirects:nginx');
+
+    expect(Artisan::output())->toContain('location = "/promo" { return 301 "/en/articles/hello$is_args$args"; }');
 });

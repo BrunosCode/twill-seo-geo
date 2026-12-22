@@ -26,7 +26,7 @@ class NginxRedirectsCommand extends Command
         }
 
         foreach ($nginx->skipped as $source) {
-            $this->components->warn("Skipped {$source}: characters nginx can't take, left to the middleware.");
+            $this->components->warn("Skipped {$source}: characters nginx can't take, or a record without a URL; left to the middleware.");
         }
 
         return self::SUCCESS;

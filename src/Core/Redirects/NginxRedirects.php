@@ -8,19 +8,17 @@ namespace BrunosCode\TwillSeoGeo\Core\Redirects;
  *
  *     location = /old/page { return 301 /new/page$is_args$args; }
  *
- * A rule that prepends the locale gets a location per locale. Paths with
- * characters nginx would read as variables or syntax are skipped.
+ * A rule that prepends the locale gets a location per locale. A rule linked
+ * to a record gets the record's URL of the moment: run it at every deploy.
+ * Paths with characters nginx would read as variables or syntax, and linked
+ * rules whose record has no URL, are skipped.
  */
 class NginxRedirects
 {
     /** @var list<string> */
     public array $skipped = [];
 
-    /** @param  list<string>  $locales */
-    public function __construct(
-        private readonly RedirectSource $source,
-        private readonly array $locales,
-    ) {}
+    public function __construct(private readonly RedirectResolver $resolver) {}
 
     public function render(): string
     {
@@ -28,8 +26,8 @@ class NginxRedirects
         $lines = [];
         $seen = [];
 
-        foreach ($this->source->rules() as $rule) {
-            foreach ($rule->prependLocale ? $this->locales : [null] as $locale) {
+        foreach ($this->resolver->rules() as $rule) {
+            foreach ($rule->prependLocale ? $this->resolver->locales() : [null] as $locale) {
                 $source = '/'.trim(($locale !== null ? $locale.'/' : '').$rule->source, '/');
 
                 if (isset($seen[$source])) {
@@ -39,7 +37,7 @@ class NginxRedirects
                 $seen[$source] = true;
                 $destination = $this->destination($rule, $locale);
 
-                if (! $this->isSafe($source) || ! $this->isSafe($destination)) {
+                if ($destination === null || ! $this->isSafe($source) || ! $this->isSafe($destination)) {
                     $this->skipped[] = $source;
 
                     continue;
@@ -54,13 +52,21 @@ class NginxRedirects
     }
 
     /** Relative to the host when the rule stays on the site, so the file works on every environment. */
-    private function destination(RedirectRule $rule, ?string $locale): string
+    private function destination(RedirectRule $rule, ?string $locale): ?string
     {
-        if (RedirectRule::isAbsolute($rule->destination)) {
-            return $rule->destination;
+        if (! $rule->isLinked() && ! RedirectRule::isAbsolute($rule->destination)) {
+            return '/'.trim(($locale !== null ? $locale.'/' : '').trim($rule->destination, '/'), '/');
         }
 
-        return '/'.trim(($locale !== null ? $locale.'/' : '').trim($rule->destination, '/'), '/');
+        $url = $this->resolver->destination($rule, $locale);
+
+        if ($url === null || ! RedirectRule::isOnThisSite($url)) {
+            return $url;
+        }
+
+        $query = parse_url($url, PHP_URL_QUERY);
+
+        return '/'.ltrim((string) parse_url($url, PHP_URL_PATH), '/').(is_string($query) ? '?'.$query : '');
     }
 
     private function isSafe(string $value): bool

@@ -11,7 +11,7 @@ use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Redirects\Commands\NginxRedirectsCommand;
 use BrunosCode\TwillSeoGeo\Core\Redirects\HandleRedirects;
-use BrunosCode\TwillSeoGeo\Core\Redirects\NginxRedirects;
+use BrunosCode\TwillSeoGeo\Core\Redirects\LinkedUrls;
 use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectResolver;
 use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectSource;
 use BrunosCode\TwillSeoGeo\Core\Robots\NoindexOutsideIndexableEnvironments;
@@ -58,8 +58,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->bind(SitemapSource::class, fn ($app) => $app->make(config('seo-geo.features.sitemap.source', DatabaseSitemapSource::class)));
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
         $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
-        $this->app->bind(RedirectResolver::class, fn ($app) => new RedirectResolver($app->make(RedirectSource::class), $this->redirectLocales()));
-        $this->app->bind(NginxRedirects::class, fn ($app) => new NginxRedirects($app->make(RedirectSource::class), $this->redirectLocales()));
+        $this->app->bind(RedirectResolver::class, fn ($app) => new RedirectResolver($app->make(RedirectSource::class), new LinkedUrls, $this->redirectLocales()));
     }
 
     public function packageBooted(): void

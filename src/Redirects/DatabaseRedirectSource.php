@@ -28,8 +28,16 @@ class DatabaseRedirectSource implements RedirectSource
             }
 
             $rows = Redirect::query()->where('published', true)->orderBy('id')
-                ->get(['source', 'destination', 'status', 'auto_prepend_locale'])
-                ->map(fn (Redirect $redirect) => [$redirect->source, $redirect->destination, $redirect->status ?: 301, (bool) $redirect->auto_prepend_locale])
+                ->get()
+                ->map(fn (Redirect $redirect) => [
+                    $redirect->source,
+                    (string) $redirect->destination,
+                    $redirect->status ?: 301,
+                    (bool) $redirect->auto_prepend_locale,
+                    $redirect->redirectable_type,
+                    $redirect->redirectable_id,
+                    $redirect->locale,
+                ])
                 ->all();
 
             self::cache()->forever(self::CACHE_KEY, $rows);

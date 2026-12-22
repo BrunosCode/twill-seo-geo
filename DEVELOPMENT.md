@@ -54,7 +54,8 @@ src/
 │   ├── Head/                       # SeoData, SeoContext, SiteDefaults, HeadFeature
 │   ├── Canonical/                  # CanonicalUrl, CanonicalFeature
 │   ├── Redirects/                  # RedirectRule, RedirectSource, RedirectResolver,
-│   │                               # HandleRedirects, RedirectProblems, NginxRedirects
+│   │                               # LinkedUrls, HandleRedirects, RedirectProblems,
+│   │                               # NginxRedirects
 │   ├── Sitemap/                    # Linkable, SitemapEntry, SitemapSource,
 │   │                               # SitemapWriter, SitemapController
 │   ├── View/Components/Head.php    # <x-seo-geo::head />
@@ -64,7 +65,7 @@ src/
 │                                   # TwillSettingsSiteDefaults, SetsSeoMetadata
 ├── Sitemap/                        # SitemapSync, HandleSitemap, DatabaseSitemapSource,
 │                                   # SitemapFeature, sync command
-├── Redirects/                      # DatabaseRedirectSource, RedirectsFeature,
+├── Redirects/                      # DatabaseRedirectSource, RedirectsFeature, RedirectTargets,
 │                                   # RedirectChangedUrl (301 on a change of URL)
 ├── Twill/Capsules/SitemapItems/    # SEO → Sitemap: the sitemap_items module
 ├── Twill/Capsules/Redirects/       # SEO → Redirects: the redirects module

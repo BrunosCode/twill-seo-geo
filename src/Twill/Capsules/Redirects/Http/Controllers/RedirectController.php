@@ -5,15 +5,19 @@ namespace BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Http\Controllers;
 use A17\Twill\Http\Controllers\Admin\ModuleController;
 use A17\Twill\Models\Contracts\TwillModelContract;
 use A17\Twill\Services\Forms\Fields\BaseFormField;
+use A17\Twill\Services\Forms\Fields\Browser;
 use A17\Twill\Services\Forms\Fields\Checkbox;
 use A17\Twill\Services\Forms\Fields\Input;
+use A17\Twill\Services\Forms\Fields\Radios;
 use A17\Twill\Services\Forms\Fields\Select;
 use A17\Twill\Services\Forms\Form;
 use A17\Twill\Services\Forms\Option;
 use A17\Twill\Services\Forms\Options;
 use A17\Twill\Services\Listings\Columns\Text;
 use A17\Twill\Services\Listings\TableColumns;
+use BrunosCode\TwillSeoGeo\Redirects\RedirectTargets;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Repositories\RedirectRepository;
 
 class RedirectController extends ModuleController
 {
@@ -34,14 +38,11 @@ class RedirectController extends ModuleController
     protected function additionalIndexTableColumns(): TableColumns
     {
         return TableColumns::make([
-            Text::make()->field('destination')->title('Destination')->sortable(),
+            Text::make()->field('destination')->title('Destination')
+                ->customRender(fn (Redirect $redirect) => $redirect->destinationLabel()),
             Text::make()->field('status')->title('Status')->sortable(),
             Text::make()->field('auto_prepend_locale')->title('Every locale')
                 ->customRender(fn (Redirect $redirect) => $redirect->auto_prepend_locale ? 'Yes' : ''),
-            Text::make()->field('redirectable_type')->title('Record')
-                ->customRender(fn (Redirect $redirect) => $redirect->redirectable_type !== null
-                    ? class_basename($redirect->redirectable_type).' #'.$redirect->redirectable_id
-                    : ''),
         ]);
     }
 
@@ -58,14 +59,34 @@ class RedirectController extends ModuleController
     /** @return list<BaseFormField> */
     private function fields(): array
     {
+        $type = RedirectRepository::DESTINATION_TYPE;
+        $targets = app(RedirectTargets::class)->browserModules();
+        $locales = collect((array) (config('translatable.locales') ?? [config('app.locale')]))
+            ->map(fn ($locale) => Option::make((string) $locale, (string) $locale))->all();
+
         return [
             Input::make()->name('source')->label('Source')
                 ->note('The old path, e.g. /old/page. Exact match; the query string is kept.'),
-            Input::make()->name('destination')->label('Destination')
-                ->note('A path, e.g. /new/page, or an absolute URL.'),
+            Radios::make()->name($type)->label('Destination')->inline()->default($targets !== [] ? 'record' : 'path')
+                ->options(Options::make([
+                    Option::make('record', 'A record: follows its URL'),
+                    Option::make('path', 'A fixed path or URL'),
+                ])),
+            Browser::make()->name(Redirect::TARGET_FIELD)->label('Record')
+                ->modulesCustom($targets)->max(1)
+                ->note('The redirect leads to the record\'s current URL; if the record has none, the page answers 404.')
+                ->connectedTo($type, 'record'),
+            Select::make()->name('locale')->label('Locale of the record\'s URL')
+                ->placeholder('The locale the source starts with, else the default')
+                ->options(Options::make($locales))
+                ->connectedTo($type, 'record'),
+            Input::make()->name('destination')->label('Path or URL')
+                ->note('A path, e.g. /new/page, or an absolute URL.')
+                ->connectedTo($type, 'path'),
             Select::make()->name('status')->label('Status')->default(301)
                 ->options(Options::make(collect(Redirect::STATUSES)->map(fn (string $label, int $status) => Option::make($status, $label))->values()->all())),
-            Checkbox::make()->name('auto_prepend_locale')->label('In every locale: /{locale}/source → /{locale}/destination'),
+            Checkbox::make()->name('auto_prepend_locale')
+                ->label('In every locale: /{locale}/source → the destination in that locale'),
         ];
     }
 }

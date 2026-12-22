@@ -245,9 +245,21 @@ flowchart TD
 
 ## Redirects
 
-Redirects from a path to a path or an absolute URL, kept in the `redirects` table and edited in **SEO → Redirects**. The table is the one many Twill projects already have (`source`, `destination`, `status`, `auto_prepend_locale`): the migration creates it when missing, and otherwise only adds `redirectable_type` / `redirectable_id`, so the redirects already there keep working. An app that has its own redirects module, model and middleware on that table removes them: the package's do the same job, and two modules on one table, or two middleware, are confusing.
+Redirects from a path to a record or to a fixed path or URL, kept in the `redirects` table and edited in **SEO → Redirects**. The table is the one many Twill projects already have (`source`, `destination`, `status`, `auto_prepend_locale`): the migrations create it when missing, and otherwise only add `redirectable_type` / `redirectable_id` / `locale` and make `destination` nullable, so the redirects already there keep working.
 
-**Matching.** Exact path only, no patterns: `/old/page` matches `/old/page` and `/old/page/`, not `/old/page/more`. Paths are compared decoded and without the slashes around them, so `old/page` and `/old/page/` in the table are the same. The query string of the request is kept (appended to the destination's). Only GET and HEAD are redirected. With **In every locale** (`auto_prepend_locale`), `old` matches `/{locale}/old` for every locale of the site and leads to `/{locale}/destination`. With two redirects for the same source, the oldest wins.
+**Destination: a record or a fixed path.** The form chooses one:
+
+- **A record** (`redirectable_type` / `redirectable_id`, picked with a Twill browser): the redirect leads to the record's URL at the time of the request, from its `sitemapUrls()`, so it follows the record when its URL changes and nothing has to be updated. The locale of the URL is the redirect's `locale`, else the locale the source starts with (`/it/old` → the Italian URL), else `app.locale`; with **In every locale**, the locale of the request. When the record has no URL there (deleted, unpublished, not visible in that locale), the redirect answers 404, or uses `destination` as fallback when it has one (set outside the form, which keeps only the chosen destination); the checklist lists them. The browser offers the `Linkable` models of `seo-geo.models`; `targets` lists the modules when they have a route prefix or another label:
+
+  ```php
+  'targets' => [
+      ['model' => App\Models\Page::class, 'route_prefix' => 'content', 'label' => 'Pages'],
+  ],
+  ```
+
+- **A fixed path or URL** (`destination`): for what has no record, or when a model isn't `Linkable` and the project doesn't want to develop the link. It doesn't follow anything: if the page moves, the redirect has to be changed by hand (the checklist shows the resulting chains). An app that has its own redirects module, model and middleware on that table removes them: the package's do the same job, and two modules on one table, or two middleware, are confusing.
+
+**Matching.** Exact path only, no patterns: `/old/page` matches `/old/page` and `/old/page/`, not `/old/page/more`. Paths are compared decoded and without the slashes around them, so `old/page` and `/old/page/` in the table are the same. The query string of the request is kept (appended to the destination's). Only GET and HEAD are redirected. With **In every locale** (`auto_prepend_locale`), `old` matches `/{locale}/old` for every locale of the site and leads to `/{locale}/destination`, or to the record's URL in that locale. With two redirects for the same source, the oldest wins.
 
 **Who answers.** By default Laravel, with a global middleware that runs before the routing (so URLs no route answers any more are redirected too) and skips the Twill admin (`except`). The redirects are cached in the default cache store until one changes. To let nginx answer them instead, write them as nginx rules at deploy and include the file in the server block:
 
@@ -259,22 +271,23 @@ php artisan seo-geo:redirects:nginx --output=storage/app/seo-geo/redirects.conf
 location = "/old/page" { return 301 "/new/page$is_args$args"; }
 ```
 
-The middleware can stay on (`middleware => true`): it answers what nginx doesn't, such as the redirects created after the deploy or paths the command skips (spaces, quotes, `$`, `;`, braces). Which one to use is the project's choice; nginx only sees the redirects that existed at the last deploy.
+Redirects to a record get the record's URL at the moment of the command: a URL changed after the deploy is still reached, through the redirect the change creates. The middleware can stay on (`middleware => true`): it answers what nginx doesn't, such as the redirects created after the deploy or what the command skips (paths with spaces, quotes, `$`, `;`, braces; records without a URL). Which one to use is the project's choice; nginx only sees the redirects that existed at the last deploy.
 
-**When a URL changes.** When a public URL of a record changes (`SitemapUrlChanged`, see [the sitemap flow](#how-the-sitemap-urls-are-updated)), the package adds a 301 from the old URL to the new one, linked to the record. Only URLs that were public get one: the record was published and visible in that locale at its last sync, so a draft renamed before going live leaves nothing. In the same step it keeps the redirects short and the page reachable:
+**When a URL changes.** When a public URL of a record changes (`SitemapUrlChanged`, see [the sitemap flow](#how-the-sitemap-urls-are-updated)), the package adds a 301 from the old URL to the record, in the locale of the URL. Only URLs that were public get one: the record was published and visible in that locale at its last sync, so a draft renamed before going live leaves nothing. In the same step it keeps the redirects short and the page reachable:
 
 | Before | After |
 | --- | --- |
-| no redirect from the old URL | `old → new` created, linked to the record |
-| a redirect from the old URL (an editor's, or an older change) | it now leads to the new URL, linked to the record, published, 301 |
-| redirects leading to the old URL (`older → old`) | they lead to the new URL: no chain |
+| no redirect from the old URL | `old → record (locale)` created |
+| a redirect from the old URL (an editor's, or an older change) | it now leads to the record, published, 301 |
+| fixed redirects leading to the old URL (`/campaign → old`) | they lead to the record: no chain |
+| redirects already leading to the record | nothing: they follow its new URL |
 | a redirect from the new URL (the page goes back to an old title) | deleted: it would hide the page, or loop |
 
 The redirects "in every locale" are left alone. `on_url_change => false` turns this off.
 
 The record's SEO accordion lists the redirects linked to it in a read-only Twill browser, each linked to its edit page.
 
-**Checks.** The checklist checks the table, says who answers the redirects, and lists duplicates (only the oldest works), loops (the browser gives up) and chains (each hop costs a request: point the first redirect to the last destination).
+**Checks.** The checklist checks the table, says who answers the redirects, and lists redirects to a record without a URL (404), duplicates (only the oldest works), loops (the browser gives up) and chains (each hop costs a request: point the first redirect to the last destination).
 
 `seo-geo.features.redirects.source` swaps where the redirects come from (a class implementing `Core\Redirects\RedirectSource`).
 

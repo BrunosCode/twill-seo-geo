@@ -127,6 +127,11 @@ return [
             'except' => null,
             // A 301 from the old URL when a record's public URL changes.
             'on_url_change' => true,
+            // The Twill modules a redirect can lead to (a browser in the
+            // redirect form): [['model' => Page::class, 'route_prefix' =>
+            // null, 'label' => 'Pages'], ...]. null: the Linkable models in
+            // `models`, as modules without a route prefix.
+            'targets' => null,
             // The locales of the redirects "in every locale"; null: the
             // translatable.locales.
             'locales' => null,

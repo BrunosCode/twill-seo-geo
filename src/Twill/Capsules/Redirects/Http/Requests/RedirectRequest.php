@@ -5,6 +5,7 @@ namespace BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Http\Requests;
 use A17\Twill\Http\Requests\Admin\Request;
 use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectRule;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Repositories\RedirectRepository;
 use Closure;
 use Illuminate\Validation\Rule;
 
@@ -31,7 +32,9 @@ class RedirectRequest extends Request
                     $fail('The source is a path of this site.');
                 }
             }],
-            'destination' => ['required', 'string', 'max:2048', function (string $attribute, mixed $value, Closure $fail) use ($source) {
+            RedirectRepository::DESTINATION_TYPE => ['nullable', Rule::in(['record', 'path'])],
+            'browsers.'.Redirect::TARGET_FIELD => ['exclude_unless:'.RedirectRepository::DESTINATION_TYPE.',record', 'required', 'array', 'min:1'],
+            'destination' => ['exclude_if:'.RedirectRepository::DESTINATION_TYPE.',record', 'required', 'string', 'max:2048', function (string $attribute, mixed $value, Closure $fail) use ($source) {
                 if (! RedirectRule::isAbsolute((string) $value) && RedirectRule::path((string) $value) === RedirectRule::path($source)) {
                     $fail('The destination is the source: the browser would loop.');
                 }

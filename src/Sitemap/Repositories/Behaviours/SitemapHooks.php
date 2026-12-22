@@ -70,7 +70,7 @@ trait SitemapHooks
             $fields['browsers'][Redirect::BROWSER_FIELD] = Redirect::query()->of($object)->orderByDesc('id')->get()
                 ->map(fn (Redirect $redirect) => [
                     'id' => $redirect->id,
-                    'name' => $redirect->source.' → '.$redirect->destination.($redirect->published ? '' : ' (off)'),
+                    'name' => $redirect->source.' → '.($redirect->isLinked() ? 'this page'.($redirect->locale ? ' ('.$redirect->locale.')' : '') : $redirect->destination).($redirect->published ? '' : ' (off)'),
                     'edit' => moduleRoute('redirects', 'seo', 'edit', [$redirect->id]),
                     'endpointType' => $redirect->getMorphClass(),
                 ])

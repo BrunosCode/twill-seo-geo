@@ -8,13 +8,14 @@ use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * A public URL of a record changed: the old one redirects (301) to the new
- * one. The event fires only for URLs that were public (the record was
- * visible, see Linkable::sitemapUrls()), so a draft renamed before going
- * live leaves no redirect.
+ * A public URL of a record changed: the old one redirects (301) to the
+ * record, so it follows the record's next URLs too. The event fires only
+ * for URLs that were public (the record was visible, see
+ * Linkable::sitemapUrls()), so a draft renamed before going live leaves no
+ * redirect.
  *
- * It also keeps the redirects short and the page reachable: redirects that
- * led to the old URL now lead to the new one (no chain), and a redirect
+ * It also keeps the redirects short and the page reachable: fixed redirects
+ * that led to the old URL now lead to the record (no chain), and a redirect
  * from the new URL is deleted (it would hide the page, or loop).
  */
 class RedirectChangedUrl
@@ -32,25 +33,23 @@ class RedirectChangedUrl
             return;
         }
 
-        $sameHost = parse_url($event->oldUrl, PHP_URL_HOST) === parse_url($event->newUrl, PHP_URL_HOST);
-        $destination = $sameHost ? '/'.$new : $event->newUrl;
+        $toRecord = [
+            'destination' => null,
+            'redirectable_type' => $event->record->getMorphClass(),
+            'redirectable_id' => $event->record->getKey(),
+            'locale' => $event->locale,
+        ];
 
         $this->exact()->whereIn('source', $this->spellings($new))->get()->each->delete();
 
-        $this->exact()->whereIn('destination', $this->spellings($old))->get()
-            ->each->update(['destination' => $destination]);
+        $this->exact()->whereNull('redirectable_type')->whereIn('destination', $this->spellings($old))->get()
+            ->each->update($toRecord);
 
         /** @var Redirect $redirect */
         $redirect = $this->exact()->whereIn('source', $this->spellings($old))->orderBy('id')->first()
             ?? new Redirect(['source' => '/'.$old]);
 
-        $redirect->fill([
-            'published' => true,
-            'destination' => $destination,
-            'status' => 301,
-            'redirectable_type' => $event->record->getMorphClass(),
-            'redirectable_id' => $event->record->getKey(),
-        ])->save();
+        $redirect->fill(['published' => true, 'status' => 301] + $toRecord)->save();
     }
 
     /**

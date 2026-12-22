@@ -3,12 +3,15 @@
 namespace BrunosCode\TwillSeoGeo\Core\Redirects;
 
 /**
- * A redirect from a path to a path or an absolute URL. Paths are compared
- * decoded and without the slashes around them, as Laravel's
- * Request::decodedPath() gives them: "old/page", "" for the home.
+ * A redirect from a path to a fixed path or URL, or to a record (linked):
+ * then the destination is the record's URL at the time of the request.
+ *
+ * Paths are compared decoded and without the slashes around them, as
+ * Laravel's Request::decodedPath() gives them: "old/page", "" for the home.
  *
  * With $prependLocale the source matches under every locale
- * ("{locale}/old/page") and the locale is prepended to the destination.
+ * ("{locale}/old/page") and the locale is prepended to the destination, or
+ * picks the record's URL in that locale.
  */
 final class RedirectRule
 {
@@ -16,9 +19,12 @@ final class RedirectRule
 
     public function __construct(
         string $source,
-        public readonly string $destination,
+        public readonly string $destination = '',
         public readonly int $status = 301,
         public readonly bool $prependLocale = false,
+        public readonly ?string $linkedType = null,
+        public readonly int|string|null $linkedId = null,
+        public readonly ?string $locale = null,
     ) {
         $this->source = self::path($source);
     }
@@ -36,14 +42,20 @@ final class RedirectRule
         return (bool) preg_match('#^https?://#i', $url);
     }
 
-    /** A destination on another site: never part of a chain. */
-    public function isExternal(): bool
+    public static function isOnThisSite(string $url): bool
     {
-        if (! self::isAbsolute($this->destination)) {
-            return false;
-        }
+        return ! self::isAbsolute($url) || parse_url($url, PHP_URL_HOST) === parse_url((string) config('app.url'), PHP_URL_HOST);
+    }
 
-        return parse_url($this->destination, PHP_URL_HOST) !== parse_url((string) config('app.url'), PHP_URL_HOST);
+    public function isLinked(): bool
+    {
+        return $this->linkedType !== null && $this->linkedId !== null;
+    }
+
+    /** The same rule with a fixed destination: a linked rule once its URL is known. */
+    public function withDestination(string $destination): self
+    {
+        return new self($this->source, $destination, $this->status, $this->prependLocale);
     }
 
     /** Where the rule matches: the source, under "{locale}/" with $prependLocale. */
@@ -52,10 +64,10 @@ final class RedirectRule
         return $this->prependLocale ? trim('{locale}/'.$this->source, '/') : $this->source;
     }
 
-    /** The path the rule leads to, keyed as key(); null when external. */
+    /** The path the rule leads to, keyed as key(); null when linked or on another site. */
     public function destinationKey(): ?string
     {
-        if ($this->isExternal()) {
+        if ($this->isLinked() || ! self::isOnThisSite($this->destination)) {
             return null;
         }
 
@@ -64,7 +76,7 @@ final class RedirectRule
         return $this->prependLocale ? trim('{locale}/'.$path, '/') : $path;
     }
 
-    /** The absolute URL to redirect to, with the locale the request matched. */
+    /** The absolute URL of a fixed destination, with the locale the request matched. */
     public function targetUrl(?string $locale = null): string
     {
         if (self::isAbsolute($this->destination)) {

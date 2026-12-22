@@ -18,6 +18,7 @@ class RedirectResolver
     /** @param  list<string>  $locales */
     public function __construct(
         private readonly RedirectSource $source,
+        private readonly LinkedUrls $linkedUrls,
         private readonly array $locales,
     ) {}
 
@@ -37,17 +38,66 @@ class RedirectResolver
             }
         }
 
-        if ($rule === null) {
+        $url = $rule !== null ? $this->destination($rule, $locale) : null;
+
+        if ($rule === null || $url === null) {
             return null;
         }
-
-        $url = $rule->targetUrl($locale);
 
         if ($query !== null && $query !== '') {
             $url .= (str_contains($url, '?') ? '&' : '?').$query;
         }
 
         return new RedirectTarget($url, $rule->status);
+    }
+
+    /**
+     * The absolute URL a rule leads to; $matchedLocale is the locale of the
+     * request for a rule that prepends it. A linked rule leads to the
+     * record's URL in that locale, else in the rule's locale, else in the
+     * locale its source starts with, else the app's: null when the record
+     * has none there, unless the rule also has a fixed destination.
+     */
+    public function destination(RedirectRule $rule, ?string $matchedLocale = null): ?string
+    {
+        if (! $rule->isLinked()) {
+            return $rule->targetUrl($matchedLocale);
+        }
+
+        $url = $this->linkedUrls->url((string) $rule->linkedType, $rule->linkedId ?? '', $this->localeOf($rule, $matchedLocale));
+
+        if ($url === null && $rule->destination !== '') {
+            return $rule->targetUrl($matchedLocale);
+        }
+
+        return $url;
+    }
+
+    /** @return list<RedirectRule> */
+    public function rules(): array
+    {
+        return $this->source->rules();
+    }
+
+    /** @return list<string> */
+    public function locales(): array
+    {
+        return $this->locales;
+    }
+
+    private function localeOf(RedirectRule $rule, ?string $matchedLocale): string
+    {
+        if ($matchedLocale !== null) {
+            return $matchedLocale;
+        }
+
+        if ($rule->locale !== null && $rule->locale !== '') {
+            return $rule->locale;
+        }
+
+        $first = explode('/', $rule->source, 2)[0];
+
+        return in_array($first, $this->locales, true) ? $first : (string) config('app.locale');
     }
 
     private function load(): void
