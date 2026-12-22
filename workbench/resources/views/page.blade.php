@@ -6,5 +6,16 @@
 </head>
 <body>
     <h1>{{ $page->title }}</h1>
+    @if ($page->description)
+        <p>{{ $page->description }}</p>
+    @endif
+    @if ($page instanceof \Workbench\App\Models\Faq)
+        <dl>
+            @foreach ($page->questionsInLocale() as $question => $answer)
+                <dt>{{ $question }}</dt>
+                <dd>{{ $answer }}</dd>
+            @endforeach
+        </dl>
+    @endif
 </body>
 </html>

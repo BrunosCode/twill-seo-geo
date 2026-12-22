@@ -5,7 +5,7 @@ namespace Workbench\App\Providers;
 use A17\Twill\Facades\TwillRoutes;
 use Illuminate\Support\Env;
 use Illuminate\Support\ServiceProvider;
-use Workbench\App\Models\Page;
+use Workbench\App\Http\Controllers\PageController;
 
 class WorkbenchServiceProvider extends ServiceProvider
 {
@@ -20,16 +20,24 @@ class WorkbenchServiceProvider extends ServiceProvider
 
         // The demo module lives in the workbench, not in App\.
         config()->set('twill.namespace', 'Workbench\App');
-        config()->set('seo-geo.models', [Page::class]);
+        config()->set('seo-geo.models', array_values(PageController::MODULES));
         // The package registers the SEO settings group: testbench.yaml links its view.
         config()->set('twill.enabled.settings', true);
     }
 
     public function boot(): void
     {
+        // The Organization and the site search of the structured data; in
+        // boot, once the package has merged its config.
+        config()->set('seo-geo.features.structured_data.organization.name', 'Demo');
+        config()->set('seo-geo.features.structured_data.organization.logo', '/logo.png');
+        config()->set('seo-geo.features.structured_data.search_url', '/search?q={search_term_string}');
+
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'workbench');
 
-        config()->set('twill-navigation.pages', ['title' => 'Pages', 'module' => true]);
+        foreach (['pages' => 'Pages', 'posts' => 'Posts', 'products' => 'Products', 'events' => 'Events', 'faqs' => 'FAQs'] as $module => $title) {
+            config()->set("twill-navigation.{$module}", ['title' => $title, 'module' => true]);
+        }
 
         // Twill loads routes/twill.php from the app's base path: the workbench
         // registers its own.
