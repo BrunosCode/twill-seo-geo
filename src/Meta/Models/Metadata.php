@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property bool $nofollow
  * @property string|null $og_type
  * @property string|null $card_type
+ * @property string|null $schema_type
  * @property-read Collection<int, MetadataTranslation> $translations
  */
 class Metadata extends Model
@@ -35,13 +36,15 @@ class Metadata extends Model
     ];
 
     /** The fields stored on the metadata row itself. */
-    public const UNTRANSLATED = ['og_type', 'card_type', 'noindex', 'nofollow'];
+    public const UNTRANSLATED = ['og_type', 'card_type', 'noindex', 'nofollow', 'schema_type'];
 
     protected $fillable = [
         'og_type',
         'card_type',
         'noindex',
         'nofollow',
+        // The page type picked among the model's $structuredDataTypes.
+        'schema_type',
     ];
 
     protected $casts = [

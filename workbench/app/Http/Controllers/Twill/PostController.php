@@ -23,6 +23,6 @@ class PostController extends ModuleController
         return Form::make([
             Input::make()->name('description')->label('Summary')->type('textarea')->translatable(),
             DatePicker::make()->name('publish_start_date')->label('Published on'),
-        ])->addFieldset(SeoFieldset::make());
+        ])->addFieldset(SeoFieldset::make($model));
     }
 }

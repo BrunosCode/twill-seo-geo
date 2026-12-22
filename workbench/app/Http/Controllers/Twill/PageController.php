@@ -18,6 +18,6 @@ class PageController extends ModuleController
 
     public function getForm(TwillModelContract $model): Form
     {
-        return Form::make()->addFieldset(SeoFieldset::make());
+        return Form::make()->addFieldset(SeoFieldset::make($model));
     }
 }

@@ -9,20 +9,24 @@ use A17\Twill\Services\Forms\Fields\Medias;
 use A17\Twill\Services\Forms\Fields\Select;
 use A17\Twill\Services\Forms\Fieldset;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 
 /**
  * The SEO fields for a Twill 3 Form Builder form:
  *
- *     $form->addFieldset(SeoFieldset::make());
+ *     $form->addFieldset(SeoFieldset::make($model));
+ *
+ * With the model, a model with $structuredDataTypes gets the select of
+ * the page type.
  *
  * Blade forms use the @seoGeoFields directive instead. Both name the fields
  * as twill-metadata does.
  */
 class SeoFieldset
 {
-    public static function make(): Fieldset
+    public static function make(?object $model = null): Fieldset
     {
         $fields = [
             Input::make()
@@ -75,6 +79,15 @@ class SeoFieldset
                 ->placeholder('Select a type')
                 ->options(config('seo-geo.features.meta.og_type_options', [])),
         ];
+
+        // The page type, for a model whose records pick one (PageTypes).
+        if ($model !== null && ($types = PageTypes::choices($model)) !== []) {
+            $fields[] = Select::make()
+                ->name('metadata[schema_type]')
+                ->label('Page type (structured data)')
+                ->placeholder('Default: '.PageTypes::default($model))
+                ->options(array_map(fn (string $type) => ['value' => $type, 'label' => $type], $types));
+        }
 
         // The record's URLs, read only: they follow the record (HandleSitemap).
         if (app(FeatureRegistry::class)->isEnabled('sitemap')) {

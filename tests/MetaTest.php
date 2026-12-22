@@ -1,8 +1,11 @@
 <?php
 
+use A17\Twill\Services\Forms\Fields\Select;
+use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\ChildTranslatedArticle;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\TypedArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\UntranslatedArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ChildTranslatedArticleRepository;
@@ -21,10 +24,11 @@ beforeEach(function () {
     ]);
 });
 
-it('creates the tables with the schema of twill-metadata', function () {
+it('creates the tables with the schema of twill-metadata, plus the page type', function () {
     expect(Schema::getColumnListing('metadata'))->toEqualCanonicalizing([
         'id', 'og_type', 'og_image', 'card_type', 'noindex', 'nofollow',
         'meta_describable_id', 'meta_describable_type', 'created_at', 'updated_at', 'deleted_at',
+        'schema_type',
     ])->and(Schema::getColumnListing('metadata_translations'))->toEqualCanonicalizing([
         'id', 'metadata_id', 'deleted_at', 'created_at', 'updated_at', 'locale', 'active',
         'title', 'description', 'og_title', 'og_description', 'canonical_url',
@@ -195,4 +199,13 @@ it('does not write the SEO fields as columns of an unguarded model', function ()
     );
 
     expect($article->fresh()->metadata->translate('en')->title)->toBe('New title');
+});
+
+it('shows the page type select only for a model with choices', function () {
+    $select = fn (?object $model) => collect(SeoFieldset::make($model)->fields)
+        ->first(fn ($field) => $field instanceof Select && str_contains($field->render()->render(), 'metadata[schema_type]'));
+
+    expect($select(new TypedArticle))->not->toBeNull()
+        ->and($select(new Article))->toBeNull()
+        ->and($select(null))->toBeNull();
 });

@@ -105,9 +105,11 @@ use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 
 public function getForm(TwillModelContract $model): Form
 {
-    return parent::getForm($model)->addFieldset(SeoFieldset::make());
+    return parent::getForm($model)->addFieldset(SeoFieldset::make($model));
 }
 ```
+
+The model is optional: with it, a model with `$structuredDataTypes` gets the page type select (see [Structured data](#structured-data)). `@seoGeoFields` reads it from the form's `$item`.
 
 The options of the Open Graph type and card type selects and the og_image crops are in `seo-geo.features.meta`. The checklist checks the tables and, for each model in `seo-geo.models`, the model and repository traits and the og_image role.
 
@@ -241,7 +243,7 @@ The page's values come from `SeoData`:
 
 | Value | `HasSeoMetadata` gives | Set by hand |
 | --- | --- | --- |
-| `schemaType` | `$structuredDataType` of the model (`'Article'`, `'AboutPage'`...), else `WebPage` | `new SeoData(schemaType: 'ContactPage')` |
+| `schemaType` | the type the record picks in its SEO fields, else `$structuredDataType` of the model (`'Article'`, `'AboutPage'`...), else `WebPage` | `new SeoData(schemaType: 'ContactPage')` |
 | `publishedAt` | `publish_start_date`, else `created_at` (override `seoPublishedAt()`) | `publishedAt:` |
 | `modifiedAt` | `updated_at` (override `seoModifiedAt()`) | `modifiedAt:` |
 | `breadcrumbs` | none | `breadcrumbs: [['name' => 'Home', 'url' => …], …]` |
@@ -260,6 +262,18 @@ class Post extends Model implements Linkable, ProvidesSeoData, ProvidesStructure
     }
 }
 ```
+
+**Several types, or one per record.** A page has one type and any number of nodes of its own; how a model declares them:
+
+| The model's pages are | Declare | Graph | Checklist |
+| --- | --- | --- | --- |
+| all of one type | `$structuredDataType = 'AboutPage'` | `AboutPage` | `AboutPage` |
+| all editorial | `$structuredDataType = 'BlogPosting'` | `WebPage` + `BlogPosting` | `WebPage + BlogPosting` |
+| of a type each record picks | `$structuredDataTypes = ['WebPage', 'AboutPage', 'ContactPage']` | the picked type, else the default | `WebPage \| AboutPage \| ContactPage` |
+| a page plus other things (a product and its FAQs) | `ProvidesStructuredData` returning several nodes | the page type + each node | `WebPage + Product + FAQPage` |
+| a page plus nodes from the controller (lists, related items) | `addStructuredData()` in the controller | the page type + the nodes | not seen |
+
+The four can be combined. With `$structuredDataTypes`, the SEO fields get a **Page type** select (`SeoFieldset::make($model)`, `@seoGeoFields`) whose choice is kept in `metadata.schema_type` (a nullable column the package's migration adds to twill-metadata's table, which ignores it). An empty choice, or a type no longer in the list, gives the default: `$structuredDataType`, else the first of the list. The types may include the editorial ones (`['BlogPosting', 'NewsArticle']`): the picked one gets its article node. The checklist checks the column when a model offers a choice.
 
 **Publication dates.** On pages with `og:type` `article` the dates also go in `article:published_time` and `article:modified_time`. AI engines weigh fresh content: keep `updated_at` meaningful (a save that changes nothing still moves it).
 

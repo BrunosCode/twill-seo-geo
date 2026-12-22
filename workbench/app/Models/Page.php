@@ -11,7 +11,7 @@ use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 use Workbench\App\Models\Concerns\HasPublicPage;
 use Workbench\App\Models\Translations\PageTranslation;
 
-/** Demo module: a translatable page with the SEO fields; a plain WebPage in the structured data. */
+/** Demo module: a translatable page with the SEO fields, whose records pick their type (About, Contact...). */
 class Page extends Model implements Linkable, ProvidesSeoData
 {
     use HasMedias, HasPublicPage, HasSeoMetadata, HasTranslation;
@@ -25,4 +25,7 @@ class Page extends Model implements Linkable, ProvidesSeoData
     public $mediasParams = [];
 
     public $metadataDefaultOgType = 'website';
+
+    /** The Page type select of the SEO fields; empty: WebPage. */
+    public $structuredDataTypes = ['WebPage', 'AboutPage', 'ContactPage'];
 }

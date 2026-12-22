@@ -29,6 +29,6 @@ class EventController extends ModuleController
             Input::make()->name('city'),
             Input::make()->name('country')->note('ISO 3166, e.g. IT'),
             Input::make()->name('online_url')->label('Online URL')->type('url'),
-        ])->addFieldset(SeoFieldset::make());
+        ])->addFieldset(SeoFieldset::make($model));
     }
 }

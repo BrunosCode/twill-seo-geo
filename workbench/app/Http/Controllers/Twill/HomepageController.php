@@ -21,6 +21,6 @@ class HomepageController extends SingletonModuleController
     {
         return Form::make([
             Input::make()->name('description')->type('textarea')->translatable(),
-        ])->addFieldset(SeoFieldset::make());
+        ])->addFieldset(SeoFieldset::make($model));
     }
 }

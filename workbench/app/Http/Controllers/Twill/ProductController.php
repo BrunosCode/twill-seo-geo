@@ -29,6 +29,6 @@ class ProductController extends ModuleController
             Input::make()->name('price')->type('number'),
             Input::make()->name('currency')->note('ISO 4217, e.g. EUR'),
             Select::make()->name('availability')->options(Options::fromArray(Product::AVAILABILITY)),
-        ])->addFieldset(SeoFieldset::make());
+        ])->addFieldset(SeoFieldset::make($model));
     }
 }

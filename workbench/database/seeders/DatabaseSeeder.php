@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
         $this->seedStructuredDataDemos();
     }
 
-    /** One page with SEO fields, one without, to see both in the admin. */
+    /** One page with SEO fields, one with only its page type, to see both in the admin. */
     private function seedPages(): void
     {
         $languages = [
@@ -51,12 +51,14 @@ class DatabaseSeeder extends Seeder
             'metadata[title]' => ['en' => 'About us | Demo', 'it' => 'Chi siamo | Demo'],
             'metadata[description]' => ['en' => 'Who we are.', 'it' => 'Chi siamo.'],
             'metadata[card_type]' => 'summary_large_image',
+            'metadata[schema_type]' => 'AboutPage',
         ]);
 
         app(PageRepository::class)->create([
             'published' => true,
             'title' => ['en' => 'Contacts', 'it' => 'Contatti'],
             'languages' => $languages,
+            'metadata[schema_type]' => 'ContactPage',
         ]);
     }
 

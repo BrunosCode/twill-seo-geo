@@ -25,6 +25,6 @@ class FaqController extends ModuleController
                 Input::make()->name('question')->translatable(),
                 Input::make()->name('answer')->type('textarea')->translatable(),
             ]),
-        ])->addFieldset(SeoFieldset::make());
+        ])->addFieldset(SeoFieldset::make($model));
     }
 }

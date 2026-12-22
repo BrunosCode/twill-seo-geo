@@ -7,7 +7,7 @@ use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
 use BrunosCode\TwillSeoGeo\Core\Status\Check;
 use Illuminate\Database\Eloquent\Model;
-use ReflectionClass;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /** schema.org JSON-LD in the head: organization, site, page, article, breadcrumbs. */
@@ -28,6 +28,11 @@ class StructuredDataFeature extends BaseFeature
         return [
             Check::that('The organization has a name', is_string($name) && $name !== '', 'Set the organization name in SEO → Settings (or organization.name), or the site name.'),
             Check::that('The organization has a logo', ! empty($organization['logo']), 'Set the organization logo in SEO → Settings (or organization.logo): Google shows it next to the results.'),
+            Check::that(
+                'The metadata table keeps the page type of the records',
+                ! $this->anyModelPicksItsType() || (Schema::hasTable('metadata') && Schema::hasColumn('metadata', 'schema_type')),
+                'A model has $structuredDataTypes: run the migrations (metadata.schema_type).',
+            ),
             Check::that(
                 'The site search is described',
                 $search === null || (is_string($search) && str_contains($search, '{search_term_string}')),
@@ -60,17 +65,18 @@ class StructuredDataFeature extends BaseFeature
                 'Implement '.ProvidesSeoData::class.' on '.$model.'.',
             ),
             Check::that(
-                'Model says what it is ($structuredDataType or ProvidesStructuredData)',
-                property_exists($model, 'structuredDataType') || is_subclass_of($model, ProvidesStructuredData::class),
-                'Set $structuredDataType (Article, Product...) or implement '.ProvidesStructuredData::class.' on '.$model.'.',
+                'Model says what it is ($structuredDataType, $structuredDataTypes or ProvidesStructuredData)',
+                property_exists($model, 'structuredDataType') || PageTypes::choices($model) !== [] || is_subclass_of($model, ProvidesStructuredData::class),
+                'Set $structuredDataType (Article, Product...), $structuredDataTypes (a choice per record) or implement '.ProvidesStructuredData::class.' on '.$model.'.',
             ),
         ];
     }
 
     /**
      * The types of the model's page: the page node ($structuredDataType, else
-     * WebPage; an editorial type is a WebPage plus the article), then the
-     * types of its own nodes, read from its first record.
+     * WebPage; an editorial type is a WebPage plus the article; the choices
+     * of $structuredDataTypes, the default first), then the types of its own
+     * nodes, read from its first record.
      */
     public function modelSummary(string $model): ?string
     {
@@ -78,9 +84,14 @@ class StructuredDataFeature extends BaseFeature
             return null;
         }
 
-        $declared = (new ReflectionClass($model))->getDefaultProperties()['structuredDataType'] ?? null;
-        $page = is_string($declared) && $declared !== '' ? $declared : 'WebPage';
-        $types = in_array($page, StructuredDataGraph::ARTICLE_TYPES, true) ? ['WebPage', $page] : [$page];
+        $choices = PageTypes::choices($model);
+        $page = PageTypes::default($model);
+        $types = match (true) {
+            // A choice per record: the choices, the default first.
+            $choices !== [] => [implode(' | ', array_unique([$page, ...$choices]))],
+            in_array($page, StructuredDataGraph::ARTICLE_TYPES, true) => ['WebPage', $page],
+            default => [$page],
+        };
 
         if (is_subclass_of($model, ProvidesStructuredData::class)) {
             $own = $this->ownNodeTypes($model);
@@ -115,5 +126,17 @@ class StructuredDataFeature extends BaseFeature
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /** Whether a model of seo-geo.models lets its records pick their page type. */
+    protected function anyModelPicksItsType(): bool
+    {
+        foreach ((array) config('seo-geo.models', []) as $model) {
+            if (is_string($model) && PageTypes::choices($model) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

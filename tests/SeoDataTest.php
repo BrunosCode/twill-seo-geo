@@ -6,6 +6,7 @@ use A17\Twill\Services\Settings\SettingsGroup;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Controllers\ArticleController;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\TypedArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use Illuminate\Support\Facades\File;
 
@@ -134,4 +135,21 @@ it('falls back to the config when the settings group has no views', function () 
     TwillAppSettings::registerSettingsGroup(SettingsGroup::make()->name('seogeoviewless')->label('SEO'));
 
     expect($this->article->fresh()->seoData()->title)->toBe('Hello - Demo site');
+});
+
+it('saves the page type a record picks among its model types', function () {
+    $repository = new ArticleRepository(new TypedArticle);
+    $article = $repository->create(['published' => true, 'title' => ['en' => 'About', 'it' => 'Chi siamo']]);
+
+    $repository->update($article->id, seoForm(['metadata[schema_type]' => 'AboutPage']));
+    $article = TypedArticle::query()->findOrFail($article->id);
+
+    expect($article->seoData()->schemaType)->toBe('AboutPage')
+        ->and($repository->getFormFields($article)['metadata']['schema_type'])->toBe('AboutPage');
+
+    // A type the model no longer offers falls back to the default.
+    $article->metadata->update(['schema_type' => 'Product']);
+
+    expect($article->fresh()->seoData()->schemaType)->toBe('WebPage')
+        ->and($this->article->seoData()->schemaType)->toBe('WebPage');
 });

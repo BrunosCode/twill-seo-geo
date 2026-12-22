@@ -5,6 +5,7 @@ namespace BrunosCode\TwillSeoGeo\Meta\Models\Behaviours;
 use A17\Twill\Models\Behaviors\HasMedias;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes;
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
@@ -69,7 +70,7 @@ trait HasSeoMetadata
             twitterCard: $this->seoMetadataValue($metadata, 'card_type') ?? $this->seoModelDefault('metadataDefaultCardType'),
             publishedAt: $this->seoPublishedAt(),
             modifiedAt: $this->seoModifiedAt(),
-            schemaType: $this->seoModelDefault('structuredDataType'),
+            schemaType: PageTypes::resolve($this, $this->seoMetadataValue($metadata, 'schema_type')),
         );
     }
 

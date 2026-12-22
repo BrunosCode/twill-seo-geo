@@ -5,10 +5,12 @@ use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\ProvidesStructuredData;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\Schema;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
+use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\TypedArticle;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 
@@ -162,6 +164,7 @@ it('sums up the types of each model in the checklist', function () {
     expect($feature->modelSummary(Article::class))->toBe('WebPage')
         ->and($feature->modelSummary($post::class))->toBe('WebPage + BlogPosting')
         ->and($feature->modelSummary($unread::class))->toBe('WebPage + its own nodes (none on its first record)')
+        ->and($feature->modelSummary(TypedArticle::class))->toBe('WebPage | AboutPage | ContactPage')
         ->and($feature->modelSummary(stdClass::class))->toBeNull();
 });
 
@@ -240,4 +243,30 @@ it('takes the organization from the SEO settings over the config', function () {
         'same_as' => ['https://www.instagram.com/demo', 'https://www.linkedin.com/company/demo'],
         'address' => ['city' => 'Milano'],
     ]);
+});
+
+it('picks the default page type of a model', function () {
+    $news = new class
+    {
+        public $structuredDataType = 'NewsArticle';
+
+        public $structuredDataTypes = ['BlogPosting', 'NewsArticle'];
+    };
+
+    expect(PageTypes::default(TypedArticle::class))->toBe('WebPage')
+        ->and(PageTypes::default($news))->toBe('NewsArticle')
+        ->and(PageTypes::resolve($news, 'BlogPosting'))->toBe('BlogPosting')
+        ->and(PageTypes::resolve($news, 'Product'))->toBe('NewsArticle')
+        ->and(PageTypes::choices(Article::class))->toBe([]);
+});
+
+it('checks the page type column when a model offers a choice', function () {
+    config(['seo-geo.models' => [TypedArticle::class]]);
+    $check = fn () => collect(app(FeatureRegistry::class)->get('structured_data')->checks())->keyBy('label')['The metadata table keeps the page type of the records'];
+
+    expect($check()->passed)->toBeFalse();
+
+    migrateSeoGeo();
+
+    expect($check()->passed)->toBeTrue();
 });
