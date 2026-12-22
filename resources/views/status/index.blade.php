@@ -26,7 +26,16 @@
             @foreach($report->features() as $key => $feature)
                 @php($checks = $report->checks($feature))
                 <tr style="border-top: 1px solid #e2e8f0; vertical-align: top;" data-feature="{{ $key }}">
-                    <td style="padding: 12px 16px 12px 0; width: 200px; font-weight: 600;">{{ $feature->label() }}</td>
+                    <td style="padding: 12px 16px 12px 0; width: 200px;">
+                        <strong>{{ $feature->label() }}</strong>
+                        @if($feature->isEnabled())
+                            @foreach($feature->links() as $label => $url)
+                                <div style="font-size: 12px; margin-top: 4px;">
+                                    <a href="{{ $url }}" target="_blank" rel="noopener" data-link="{{ $label }}">{{ $label }} ↗</a>
+                                </div>
+                            @endforeach
+                        @endif
+                    </td>
                     <td style="padding: 12px 16px 12px 0; width: 100px;">
                         @if(! $feature->isEnabled())
                             <span style="{{ $styles['off'] }}">Disabled</span>

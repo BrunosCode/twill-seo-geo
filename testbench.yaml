@@ -1,4 +1,6 @@
 env:
+  # The address of `testbench serve --port=8765`: links, sitemap and redirects use it.
+  - APP_URL=http://127.0.0.1:8765
   - ADMIN_APP_URL=
   - ADMIN_APP_PATH=admin
 

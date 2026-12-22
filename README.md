@@ -23,7 +23,7 @@ The install command publishes `config/seo-geo.php`.
 
 The admin page **SEO → Checklist** (`/admin/seo/status`) runs the checks of every feature listed in `config/seo-geo.php`:
 
-- **Features**: each feature, enabled or not, with its site-wide checks and what to fix when one fails.
+- **Features**: each feature, enabled or not, with its site-wide checks, what to fix when one fails, and links to its public files.
 - **Models**: for each model in `seo-geo.models`, whether it implements each per-model feature (`Implemented`, `Partial`, `Missing`) and which checks fail.
 
 ```php
@@ -33,6 +33,24 @@ The admin page **SEO → Checklist** (`/admin/seo/status`) runs the checks of ev
     App\Models\Product::class,
 ],
 ```
+
+**Links to the files.** An enabled feature links its public files, to open them from the checklist:
+
+| File | Link |
+| --- | --- |
+| `robots.txt`, `sitemap.xml` served by the package | found by the feature: `app.url` + the path of its route, so it points to the public site even when the admin is on another domain |
+| a file the package doesn't serve (a static `public/robots.txt`, a route of the app, another host) | from the feature's `links` option |
+| a found link that is wrong (`app.url` isn't the public URL) | replaced by the `links` entry with the same label |
+| a found link to hide | the `links` entry with its label set to `null` |
+
+```php
+'robots' => [
+    // ...
+    'links' => ['robots.txt' => 'https://www.example.com/robots.txt'],
+],
+```
+
+Every feature takes `links`, also the ones without files of their own.
 
 Set `legacy-twill-navigation` to `false` if your app builds its navigation with `TwillNavigation`: the page stays at the route `twill.seo.status.index` (your admin route prefix).
 

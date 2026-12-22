@@ -43,6 +43,11 @@ class SitemapFeature extends BaseFeature
         ];
     }
 
+    protected function deducedLinks(): array
+    {
+        return $this->servedByPackage() ? ['sitemap.xml' => $this->publicUrl(SitemapController::INDEX_ROUTE)] : [];
+    }
+
     public function appliesToModels(): bool
     {
         return true;

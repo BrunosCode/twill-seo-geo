@@ -24,6 +24,14 @@ interface Feature
      */
     public function checks(): array;
 
+    /**
+     * The public files of the feature, shown next to it in the checklist:
+     * label => absolute URL.
+     *
+     * @return array<string, string>
+     */
+    public function links(): array;
+
     /** Whether the feature is implemented per model (meta fields, sitemap entries...). */
     public function appliesToModels(): bool;
 

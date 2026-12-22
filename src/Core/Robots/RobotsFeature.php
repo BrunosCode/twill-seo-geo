@@ -55,6 +55,11 @@ class RobotsFeature extends BaseFeature
         ];
     }
 
+    protected function deducedLinks(): array
+    {
+        return $this->servedByPackage() ? ['robots.txt' => $this->publicUrl(self::ROUTE)] : [];
+    }
+
     private function aiCrawlers(): AiCrawlers
     {
         return new AiCrawlers((array) $this->option('ai_crawlers', []));

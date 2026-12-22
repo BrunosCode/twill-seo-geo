@@ -110,6 +110,9 @@ return [
             // Where the URLs come from: a class implementing
             // BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource.
             'source' => DatabaseSitemapSource::class,
+            // Links in the checklist, over the one to the package's
+            // sitemap.xml: label => URL, null removes one.
+            'links' => [],
         ],
 
         // Redirects from the redirects table (SEO → Redirects), the existing
@@ -172,6 +175,10 @@ return [
             'file' => resource_path('robots/production.txt'),
             // Everywhere else, every response gets X-Robots-Tag: noindex.
             'noindex_header' => true,
+            // Links in the checklist, over the one to the package's
+            // robots.txt: label => URL, null removes one. For a robots.txt
+            // the package doesn't serve: ['robots.txt' => 'https://…'].
+            'links' => [],
             // AI crawlers, appended to the file. 'allow': they follow the
             // rules for every crawler (*); 'disallow': the site is closed to
             // them. Closing the search ones keeps the site out of the answers

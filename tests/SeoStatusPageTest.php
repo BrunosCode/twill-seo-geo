@@ -26,6 +26,25 @@ it('shows the features with their checks', function () {
         ->assertSee('No models to check: list them in seo-geo.models.');
 });
 
+it('links the public files of the features, on the public URL', function () {
+    config(['app.url' => 'https://www.example.test']);
+
+    $this->withoutMiddleware()
+        ->get(route('admin.seo.status.index'))
+        ->assertOk()
+        ->assertSee('href="https://www.example.test/robots.txt"', false)
+        ->assertSee('href="https://www.example.test/sitemap.xml"', false);
+});
+
+it('takes the links from the config when the package cannot find them', function () {
+    $feature = new RobotsFeature('robots', [
+        'enabled' => true,
+        'links' => ['robots.txt' => null, 'Static robots.txt' => 'https://cdn.example.test/robots.txt'],
+    ]);
+
+    expect($feature->links())->toBe(['Static robots.txt' => 'https://cdn.example.test/robots.txt']);
+});
+
 it('shows how much of each per-model feature the models implement', function () {
     config([
         'seo-geo.features' => [
