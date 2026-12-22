@@ -411,6 +411,27 @@ Outside the indexable environments every Laravel response also gets `X-Robots-Ta
 
 Delete `public/robots.txt` if you have one: the web server serves it before Laravel. The checklist flags it.
 
+### AI crawlers
+
+`ai_crawlers` decides which AI crawlers may read the site, in two kinds: **training** (they collect content to train models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Meta-ExternalAgent, Bytespider) and **search** (they fetch pages to answer or cite them in AI search and assistants: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot). Closing the search ones keeps the site out of those answers: for GEO they usually stay open, while the training ones are a choice of the client.
+
+| Policy of a crawler (`overrides`, else its kind) | robots.txt |
+| --- | --- |
+| `allow` (default) | nothing: it follows the rules for every crawler (`*`) of the file. A group of its own would make it ignore them, `Disallow: /admin` included |
+| `disallow` | `User-agent: GPTBot` / `Disallow: /`, appended after the file under `# AI crawlers` |
+| any, outside the indexable environments | nothing added: `Disallow: /` for every crawler already |
+
+```php
+'ai_crawlers' => [
+    'training' => 'disallow',
+    'search' => 'allow',
+    'overrides' => ['CCBot' => 'allow'],
+    'bots' => [/* crawler => kind, editable: new ones appear */],
+],
+```
+
+The list in `bots` is dated (December 2026): crawlers are added and renamed, check the vendors' docs. `Google-Extended` and `Applebot-Extended` are only tokens: closing them doesn't touch Google Search or Applebot. The crawlers that fetch a page for a user (`*-User`) may not follow robots.txt, and none is forced to: it is a request, not an access control. The checklist lists the crawlers closed out, and flags the ones the project's file names too (two groups for one crawler are merged by some crawlers, not by others).
+
 ```php
 'features' => [
     'robots' => [

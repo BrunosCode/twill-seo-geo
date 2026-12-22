@@ -38,12 +38,34 @@ class RobotsFeature extends BaseFeature
                 is_string($file) && File::exists($file),
                 'Create '.(is_string($file) ? $file : 'the file').' or set seo-geo.features.robots.file.',
             ),
+            new Check(
+                'AI crawlers closed out: '.($this->aiCrawlers()->disallowed() === [] ? 'none' : implode(', ', $this->aiCrawlers()->disallowed())),
+                true,
+            ),
+            Check::that(
+                'The robots.txt file leaves the AI crawlers to the package',
+                $this->namedInFile() === [],
+                'The file has groups for '.implode(', ', $this->namedInFile()).': remove them, or the package\'s, set in ai_crawlers.',
+            ),
             Check::that(
                 'Other environments send X-Robots-Tag: noindex',
                 (bool) $this->option('noindex_header', true),
                 'Set seo-geo.features.robots.noindex_header to true, or send the header from the web server.',
             ),
         ];
+    }
+
+    private function aiCrawlers(): AiCrawlers
+    {
+        return new AiCrawlers((array) $this->option('ai_crawlers', []));
+    }
+
+    /** @return list<string> */
+    private function namedInFile(): array
+    {
+        $file = $this->option('file');
+
+        return is_string($file) && File::exists($file) ? $this->aiCrawlers()->namedIn(File::get($file)) : [];
     }
 
     private function servedByPackage(): bool

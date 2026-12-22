@@ -172,6 +172,38 @@ return [
             'file' => resource_path('robots/production.txt'),
             // Everywhere else, every response gets X-Robots-Tag: noindex.
             'noindex_header' => true,
+            // AI crawlers, appended to the file. 'allow': they follow the
+            // rules for every crawler (*); 'disallow': the site is closed to
+            // them. Closing the search ones keeps the site out of the answers
+            // of ChatGPT, Claude, Perplexity...: the GEO side of SEO.
+            'ai_crawlers' => [
+                // Collect content to train models.
+                'training' => 'allow',
+                // Fetch pages to answer or cite them in AI search and assistants.
+                'search' => 'allow',
+                // A crawler => its own policy, over its kind's.
+                'overrides' => [
+                    // 'Bytespider' => 'disallow',
+                ],
+                // The crawlers and their kind. December 2026: check the
+                // vendors' docs, new ones appear.
+                'bots' => [
+                    'GPTBot' => 'training',             // OpenAI
+                    'ClaudeBot' => 'training',          // Anthropic
+                    'Google-Extended' => 'training',    // Gemini (not Google Search)
+                    'Applebot-Extended' => 'training',  // Apple Intelligence (not Applebot)
+                    'CCBot' => 'training',              // Common Crawl, used by many models
+                    'Meta-ExternalAgent' => 'training', // Meta
+                    'Bytespider' => 'training',         // ByteDance
+                    'OAI-SearchBot' => 'search',        // ChatGPT search
+                    'ChatGPT-User' => 'search',         // ChatGPT fetching a page for a user
+                    'Claude-SearchBot' => 'search',     // Claude search
+                    'Claude-User' => 'search',          // Claude fetching a page for a user
+                    'PerplexityBot' => 'search',        // Perplexity
+                    'Perplexity-User' => 'search',      // Perplexity fetching a page for a user
+                    'DuckAssistBot' => 'search',        // DuckDuckGo answers
+                ],
+            ],
         ],
     ],
 

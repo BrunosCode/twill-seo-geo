@@ -7,7 +7,9 @@ use Illuminate\Support\Facades\File;
 
 /**
  * Serves /robots.txt: the project's file where the site may be indexed,
- * a disallow-all everywhere else, so a staging site never reaches search results.
+ * followed by the groups closing the site to the disallowed AI crawlers; a
+ * disallow-all everywhere else, so a staging site never reaches search
+ * results.
  */
 class RobotsController
 {
@@ -28,7 +30,10 @@ class RobotsController
         // The SEO checklist flags the missing file.
         abort_unless(is_string($file) && File::exists($file), 404);
 
-        return $this->text(File::get($file));
+        $robots = rtrim(File::get($file))."\n";
+        $ai = (new AiCrawlers((array) ($config['ai_crawlers'] ?? [])))->rules();
+
+        return $this->text($ai === '' ? $robots : $robots."\n".$ai);
     }
 
     private function text(string $content): Response
