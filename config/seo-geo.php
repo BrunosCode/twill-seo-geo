@@ -2,6 +2,7 @@
 
 use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalFeature;
 use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
+use BrunosCode\TwillSeoGeo\Core\Hreflang\HreflangFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
@@ -100,6 +101,21 @@ return [
             // that make a different page worth indexing (a filter with its
             // own content, for example). Never tracking parameters.
             'query_parameters' => [],
+        ],
+
+        // The same page in the other locales: <link rel="alternate"
+        // hreflang> in the head (from Linkable::sitemapUrls()) and
+        // xhtml:link in the sitemap.
+        'hreflang' => [
+            'enabled' => true,
+            'class' => HreflangFeature::class,
+            // locale => hreflang code, for the locales that aren't one
+            // already: ['it' => 'it-IT', 'zh_TW' => 'zh-Hant-TW']. The others
+            // are used as they are, "_" turned into "-".
+            'codes' => [],
+            // The locale of the URL for the users of other languages: null
+            // for app.fallback_locale, false for no x-default.
+            'x_default' => null,
         ],
 
         // /sitemap.xml and a sitemap per locale, from the Linkable models in

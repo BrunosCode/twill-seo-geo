@@ -9,6 +9,7 @@ use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
 use BrunosCode\TwillSeoGeo\Core\NotFound\NotFoundLog;
 use BrunosCode\TwillSeoGeo\Core\NotFound\RecordNotFound;
 use BrunosCode\TwillSeoGeo\Core\Redirects\Commands\NginxRedirectsCommand;
@@ -59,6 +60,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->scoped(SiteDefaults::class, fn ($app) => $app->make(config('seo-geo.features.head.site_defaults', ConfigSiteDefaults::class)));
         $this->app->scoped(SeoContext::class);
         $this->app->bind(SitemapSource::class, fn ($app) => $app->make(config('seo-geo.features.sitemap.source', DatabaseSitemapSource::class)));
+        $this->app->bind(Hreflang::class, fn () => new Hreflang(config('seo-geo.features.hreflang', [])));
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
         $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
         $this->app->bind(NotFoundLog::class, fn ($app) => $app->make(config('seo-geo.features.not_found.log', DatabaseNotFoundLog::class)));

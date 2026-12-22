@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, the sitemap, redirects, the 404 log and `robots.txt`. Planned: structured data, hreflang, publication dates, llms.txt.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, hreflang, the sitemap, redirects, the 404 log and `robots.txt` with the AI crawlers. Planned: structured data with publication dates, llms.txt, previews and checks in the SEO fields, images, IndexNow, verification codes.
 
 ## Requirements
 
@@ -175,9 +175,42 @@ Without a canonical in the SEO fields, a page's canonical (and `og:url`) is its 
 
 Switched off, the canonical is the full URL of the request. The checklist shows which parameters it keeps.
 
+## hreflang
+
+The head links the page in the other locales, so search engines show each user the right language:
+
+```html
+<link rel="alternate" hreflang="en" href="https://www.example.com/en/hello">
+<link rel="alternate" hreflang="it-IT" href="https://www.example.com/it/ciao">
+<link rel="alternate" hreflang="x-default" href="https://www.example.com/en/hello">
+```
+
+The URLs come from `Linkable::sitemapUrls()` of the subject given to `setMetadata()` / `SeoContext::for()`: the locales where the page is visible. A controller without a model sets them itself, `new SeoData(alternates: ['en' => …, 'it' => …])`; a model can return them from `seoData()` to override its sitemap URLs.
+
+| Page | Links |
+| --- | --- |
+| visible in two or more locales, indexable, canonical = its own URL in the current locale | one per locale, plus x-default |
+| visible in one locale only | none: there is no alternate |
+| `noindex` | none: it shouldn't be in the results at all |
+| canonical pointing elsewhere (another URL, a page with query parameters that aren't kept) | none: the alternates would contradict it |
+| not visible in the current locale (no URL for `app()->getLocale()`) | none |
+| subject not `Linkable` and no `alternates` set | none |
+| feature off (`enabled => false`) | none in the head; the sitemap keeps its alternates |
+
+The same links, with the same codes and x-default, go in the sitemap (`xhtml:link`). The sitemap lists only the URLs in it: a locale an editor left out of the sitemap stays in the head.
+
+```php
+'hreflang' => [
+    'codes' => ['it' => 'it-IT', 'zh_TW' => 'zh-Hant-TW'], // the others as they are, "_" → "-"
+    'x_default' => null, // null: app.fallback_locale; a locale; false: none
+],
+```
+
+x-default is left out when the page has no URL in its locale. The checklist checks that every locale of `translatable.locales` has a valid code and that x-default is one of them, and, per model, `Linkable` and `ProvidesSeoData`.
+
 ## Sitemap
 
-`/sitemap.xml` is an index of one sitemap per locale (`/sitemap-en.xml`...). Each URL lists the same page in the other locales (`xhtml:link`, for hreflang) and its last modification.
+`/sitemap.xml` is an index of one sitemap per locale (`/sitemap-en.xml`...). Each URL lists the same page in the other locales (`xhtml:link`, with the codes and x-default of [hreflang](#hreflang)) and its last modification.
 
 The URLs come from the records: a model implements `Linkable` and its repository uses `HandleSitemap`.
 

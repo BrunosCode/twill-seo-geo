@@ -138,8 +138,8 @@ it('serves the index and a sitemap per locale with the alternates', function () 
         'http://localhost/en/articles/hello',
         'http://localhost/en/articles/only-english',
     ])
-        ->and(array_map('strval', $xml->xpath('//s:url[1]/xhtml:link/@hreflang')))->toBe(['en', 'it'])
-        ->and(array_map('strval', $xml->xpath('//s:url[1]/xhtml:link/@href')))->toBe(['http://localhost/en/articles/hello', 'http://localhost/it/articles/ciao'])
+        ->and(array_map('strval', $xml->xpath('//s:url[1]/xhtml:link/@hreflang')))->toBe(['en', 'it', 'x-default'])
+        ->and(array_map('strval', $xml->xpath('//s:url[1]/xhtml:link/@href')))->toBe(['http://localhost/en/articles/hello', 'http://localhost/it/articles/ciao', 'http://localhost/en/articles/hello'])
         ->and($xml->xpath('//s:url[2]/xhtml:link'))->toBe([])
         ->and((string) $xml->xpath('//s:url[2]/s:lastmod')[0])->toBe('2026-12-01T10:00:00+00:00');
 });

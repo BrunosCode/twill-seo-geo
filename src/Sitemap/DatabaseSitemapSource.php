@@ -2,6 +2,7 @@
 
 namespace BrunosCode\TwillSeoGeo\Sitemap;
 
+use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapEntry;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
@@ -11,6 +12,8 @@ use Illuminate\Support\Collection;
 /** The sitemap from the published sitemap_items. */
 class DatabaseSitemapSource implements SitemapSource
 {
+    public function __construct(private readonly Hreflang $hreflang) {}
+
     public function locales(): array
     {
         return SitemapItem::query()->where('published', true)->distinct()->orderBy('locale')->pluck('locale')->all();
@@ -27,8 +30,9 @@ class DatabaseSitemapSource implements SitemapSource
             yield new SitemapEntry(
                 url: $item->url,
                 lastModified: $item->last_modified_at,
-                // The page in every locale, itself included, when it has more than one.
-                alternates: count($siblings) > 1 ? $siblings : [],
+                // The page in every locale, itself included, when it has more
+                // than one: hreflang codes and x-default as in the head.
+                alternates: $this->hreflang->links($siblings),
             );
         }
     }

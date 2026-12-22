@@ -53,6 +53,7 @@ src/
 │   │                               # Coverage, FeatureRegistry, StatusReport
 │   ├── Head/                       # SeoData, SeoContext, SiteDefaults, HeadFeature
 │   ├── Canonical/                  # CanonicalUrl, CanonicalFeature
+│   ├── Hreflang/                   # Hreflang (codes, x-default), HreflangFeature
 │   ├── NotFound/                   # NotFoundLog, RecordNotFound (middleware)
 │   ├── Redirects/                  # RedirectRule, RedirectSource, RedirectResolver,
 │   │                               # LinkedUrls, HandleRedirects, RedirectProblems,

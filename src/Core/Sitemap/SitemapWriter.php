@@ -44,10 +44,10 @@ class SitemapWriter
                 $xml->writeElement('lastmod', $entry->lastModified->format(DateTimeInterface::ATOM));
             }
 
-            foreach ($entry->alternates as $locale => $url) {
+            foreach ($entry->alternates as $hreflang => $url) {
                 $xml->startElement('xhtml:link');
                 $xml->writeAttribute('rel', 'alternate');
-                $xml->writeAttribute('hreflang', $locale);
+                $xml->writeAttribute('hreflang', (string) $hreflang);
                 $xml->writeAttribute('href', $url);
                 $xml->endElement();
             }

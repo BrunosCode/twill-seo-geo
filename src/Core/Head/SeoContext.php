@@ -3,6 +3,8 @@
 namespace BrunosCode\TwillSeoGeo\Core\Head;
 
 use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
+use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
+use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
 
 /**
  * The SEO values of the current request. The controller sets them, the
@@ -17,11 +19,18 @@ class SeoContext
     public function __construct(
         protected SiteDefaults $site,
         protected CanonicalUrl $canonical,
+        protected Hreflang $hreflang,
     ) {}
 
     public function for(ProvidesSeoData $subject): static
     {
-        return $this->set($subject->seoData());
+        $data = $subject->seoData();
+
+        if ($data->alternates === null && $subject instanceof Linkable) {
+            $data = $data->with(alternates: $subject->sitemapUrls());
+        }
+
+        return $this->set($data);
     }
 
     public function set(SeoData $data): static
@@ -37,11 +46,12 @@ class SeoContext
         $data = $this->data ?? new SeoData;
         $title = $data->title ?? $this->site->siteName();
         $ogImage = $data->ogImage ?? $this->site->defaultImage();
+        $canonical = $data->canonicalUrl ?? $this->canonical->for(request());
 
         return new SeoData(
             title: $title,
             description: $data->description,
-            canonicalUrl: $data->canonicalUrl ?? $this->canonical->for(request()),
+            canonicalUrl: $canonical,
             noindex: $data->noindex,
             nofollow: $data->nofollow,
             ogType: $data->ogType ?? 'website',
@@ -49,6 +59,26 @@ class SeoContext
             ogDescription: $data->ogDescription ?? $data->description,
             ogImage: $ogImage,
             twitterCard: $data->twitterCard,
+            alternates: $this->alternates($data, $canonical),
         );
+    }
+
+    /**
+     * hreflang code => URL. None for a page that isn't indexable, or whose
+     * canonical is another URL than its own in the current locale: the
+     * alternates would contradict the canonical.
+     *
+     * @return array<string, string>
+     */
+    protected function alternates(SeoData $data, string $canonical): array
+    {
+        $urls = $data->alternates ?? [];
+        $own = $urls[app()->getLocale()] ?? null;
+
+        if (! config('seo-geo.features.hreflang.enabled', true) || $data->noindex || $own === null || rtrim($own, '/') !== rtrim($canonical, '/')) {
+            return [];
+        }
+
+        return $this->hreflang->links($urls);
     }
 }

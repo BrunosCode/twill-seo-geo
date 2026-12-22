@@ -19,7 +19,20 @@ final class SeoData
         public readonly ?string $ogDescription = null,
         public readonly ?string $ogImage = null,
         public readonly ?string $twitterCard = null,
+        /**
+         * The page in each locale, locale => URL; null: from the subject's
+         * sitemapUrls() when it is Linkable. Once resolved, hreflang code => URL.
+         *
+         * @var array<string, string>|null
+         */
+        public readonly ?array $alternates = null,
     ) {}
+
+    /** A copy with some values changed, by name. */
+    public function with(mixed ...$values): self
+    {
+        return new self(...array_merge(get_object_vars($this), $values));
+    }
 
     /** The content of the robots meta tag, or null to leave it out. */
     public function robots(): ?string

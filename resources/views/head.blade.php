@@ -5,6 +5,9 @@
 <meta name="description" content="{{ $seo->description }}">
 @endif
 <link rel="canonical" href="{{ $seo->canonicalUrl }}">
+@foreach ($seo->alternates ?? [] as $hreflang => $url)
+<link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $url }}">
+@endforeach
 @if ($seo->robots())
 <meta name="robots" content="{{ $seo->robots() }}">
 @endif
