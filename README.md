@@ -245,7 +245,7 @@ flowchart TD
 
 ## Redirects
 
-Redirects from a path to a record or to a fixed path or URL, kept in the `redirects` table and edited in **SEO → Redirects**. The table is the one many Twill projects already have (`source`, `destination`, `status`, `auto_prepend_locale`): the migrations create it when missing, and otherwise only add `redirectable_type` / `redirectable_id` / `locale` and make `destination` nullable, so the redirects already there keep working.
+Redirects from a path to a record or to a fixed path or URL, kept in the `redirects` table and edited in **SEO → Redirects**. The table is the one many Twill projects already have (`source`, `destination`, `status`, `auto_prepend_locale`): the migrations create it when missing, and otherwise only add `redirectable_type` / `redirectable_id` / `locale` and make `destination` nullable, so the redirects already there keep working. An app that has its own redirects module, model and middleware on that table removes them: the package's do the same job, and two modules on one table, or two middleware, are confusing.
 
 **Destination: a record or a fixed path.** The form chooses one:
 
@@ -257,7 +257,7 @@ Redirects from a path to a record or to a fixed path or URL, kept in the `redire
   ],
   ```
 
-- **A fixed path or URL** (`destination`): for what has no record, or when a model isn't `Linkable` and the project doesn't want to develop the link. It doesn't follow anything: if the page moves, the redirect has to be changed by hand (the checklist shows the resulting chains). An app that has its own redirects module, model and middleware on that table removes them: the package's do the same job, and two modules on one table, or two middleware, are confusing.
+- **A fixed path or URL** (`destination`): for what has no record, or when a model isn't `Linkable` and the project doesn't want to develop the link. It doesn't follow anything: if the page moves, the redirect has to be changed by hand (the checklist shows the resulting chains).
 
 **Matching.** Exact path only, no patterns: `/old/page` matches `/old/page` and `/old/page/`, not `/old/page/more`. Paths are compared decoded and without the slashes around them, so `old/page` and `/old/page/` in the table are the same. The query string of the request is kept (appended to the destination's). Only GET and HEAD are redirected. With **In every locale** (`auto_prepend_locale`), `old` matches `/{locale}/old` for every locale of the site and leads to `/{locale}/destination`, or to the record's URL in that locale. With two redirects for the same source, the oldest wins.
 
@@ -273,17 +273,7 @@ location = "/old/page" { return 301 "/new/page$is_args$args"; }
 
 Redirects to a record get the record's URL at the moment of the command: a URL changed after the deploy is still reached, through the redirect the change creates. The middleware can stay on (`middleware => true`): it answers what nginx doesn't, such as the redirects created after the deploy or what the command skips (paths with spaces, quotes, `$`, `;`, braces; records without a URL). Which one to use is the project's choice; nginx only sees the redirects that existed at the last deploy.
 
-**When a URL changes.** When a public URL of a record changes (`SitemapUrlChanged`, see [the sitemap flow](#how-the-sitemap-urls-are-updated)), the package adds a 301 from the old URL to the record, in the locale of the URL. Only URLs that were public get one: the record was published and visible in that locale at its last sync, so a draft renamed before going live leaves nothing. In the same step it keeps the redirects short and the page reachable:
-
-| Before | After |
-| --- | --- |
-| no redirect from the old URL | `old → record (locale)` created |
-| a redirect from the old URL (an editor's, or an older change) | it now leads to the record, published, 301 |
-| fixed redirects leading to the old URL (`/campaign → old`) | they lead to the record: no chain |
-| redirects already leading to the record | nothing: they follow its new URL |
-| a redirect from the new URL (the page goes back to an old title) | deleted: it would hide the page, or loop |
-
-The redirects "in every locale" are left alone. `on_url_change => false` turns this off.
+**When a URL changes.** When a public URL of a record changes, the package adds a 301 from the old URL to the record, keeps the other redirects short and the page reachable: see [How a URL change updates the redirects](#how-a-url-change-updates-the-redirects). `on_url_change => false` turns this off.
 
 The record's SEO accordion lists the redirects linked to it in a read-only Twill browser, each linked to its edit page.
 
@@ -292,6 +282,97 @@ The record's SEO accordion lists the redirects linked to it in a read-only Twill
 `seo-geo.features.redirects.source` swaps where the redirects come from (a class implementing `Core\Redirects\RedirectSource`).
 
 **Not covered:** patterns or regular expressions, redirects per domain or per country (the `country` column of some tables is ignored), 410 Gone, import and export of spreadsheets.
+
+### How the redirects are written
+
+Every write ends by forgetting the cached redirects, so the middleware reads the table again at the next request.
+
+| Event | Where | What happens to the redirect |
+| --- | --- | --- |
+| Create or save with **Destination: a record** | form, `RedirectRepository` | `redirectable_type` / `redirectable_id` from the browser, `locale` from the select (empty: none), `destination` emptied |
+| Create or save with **Destination: a fixed path or URL** | form | `destination` saved; record and `locale` emptied |
+| Switch from one kind to the other | form | as above: only the chosen destination stays |
+| Source equal to the fixed destination | form validation | refused: the browser would loop |
+| Record chosen but none picked, or path chosen but empty | form validation | refused |
+| Publish switch, bulk publish / unpublish | listing (`afterUpdateBasic`) | `published`: unpublished redirects don't answer |
+| Delete, bulk delete, restore | listing (`afterDelete`, `afterRestore`) | soft delete and back |
+| A public URL of a record changes | `RedirectChangedUrl` | see [How a URL change updates the redirects](#how-a-url-change-updates-the-redirects) |
+| Record deleted, unpublished, or not visible in a locale any more | — | nothing: its redirects stay and answer 404 (listed by the checklist) until it comes back or they are changed |
+| `$redirect->save()` / `delete()` in code | model events | as the form, without the validation |
+| Query on the table (`Redirect::query()->update()`, import, SQL) | — | not seen: forget the cache with `DatabaseRedirectSource::forget()` |
+
+### How a request is redirected
+
+```mermaid
+flowchart TD
+    A[Request] --> B{GET or HEAD?}
+    B -- no --> N[Next: the app answers]
+    B -- yes --> C{"Path in except?<br/>(the Twill admin)"}
+    C -- yes --> N
+    C -- no --> D["Published redirects<br/>(cache, else the table)"]
+    D --> E{"A redirect whose source<br/>is the path?"}
+    E -- yes --> L1[locale of the request: none]
+    E -- no --> F{"Path = {locale}/rest, and a redirect<br/>'in every locale' whose source is rest?"}
+    F -- no --> N
+    F -- yes --> L2[locale of the request: that locale]
+    L1 --> G
+    L2 --> G{Destination}
+    G -- fixed --> H["destination, under /{locale}/<br/>when in every locale;<br/>absolute URLs as they are"]
+    G -- record --> I["Locale = locale of the request,<br/>else the redirect's locale,<br/>else the one the source starts with,<br/>else app.locale"]
+    I --> J{"Record found, Linkable, with<br/>a URL in that locale?"}
+    J -- yes --> K["The record's URL"]
+    J -- no --> M{"destination<br/>filled?"}
+    M -- yes --> H
+    M -- no --> N2[Next: usually a 404]
+    H --> Q
+    K --> Q["Append the query string<br/>(? or &)"]
+    Q --> R[Redirect with the redirect's status]
+```
+
+With two published redirects for the same source the oldest (lowest id) wins, in both lists.
+
+### How a URL change updates the redirects
+
+The sitemap sync fires `SitemapUrlChanged` when a URL of a record that was public changes ([the sitemap flow](#how-the-sitemap-urls-are-updated)). For each locale whose URL changed:
+
+```mermaid
+flowchart TD
+    A["SitemapUrlChanged<br/>(record, locale, old URL, new URL)"] --> B{"redirects enabled<br/>and on_url_change?"}
+    B -- no --> Z[Nothing]
+    B -- yes --> C{"Same path?<br/>(only the host changed)"}
+    C -- yes --> Z
+    C -- no --> D["Delete the redirects from the new path<br/>(they would hide the page, or loop)"]
+    D --> E["Fixed redirects to the old path<br/>→ linked to the record, in that locale<br/>(no chain)"]
+    E --> F{"A redirect from the old path?"}
+    F -- yes --> G["It leads to the record, in that locale:<br/>published, 301, destination emptied"]
+    F -- no --> H["Create old path → record, in that locale:<br/>published, 301"]
+```
+
+| Before | After |
+| --- | --- |
+| no redirect from the old URL | `old → record (locale)` created |
+| a redirect from the old URL (an editor's, or an older change) | it now leads to the record, published, 301 |
+| fixed redirects leading to the old URL (`/campaign → old`) | they lead to the record: no chain |
+| redirects already leading to the record | nothing: they follow its new URL |
+| a redirect from the new URL (the page goes back to an old title) | deleted: it would hide the page, or loop |
+| fixed redirects to an absolute URL of the old page | left alone: the checklist shows the chain |
+| redirects "in every locale" | left alone |
+
+Not followed, so no redirect: a page that wasn't public (draft, unpublished, new, not visible in that locale), a page that stops being visible (its URL leaves the sitemap; if it comes back with another URL, there is no old URL to follow), and changes the repository doesn't see until the next sync (`seo-geo:sitemap:sync`).
+
+### How the nginx rules are written
+
+`seo-geo:redirects:nginx` writes a `location` for each published redirect, in the order of the middleware (the first rule for a path wins):
+
+| Redirect | Rule |
+| --- | --- |
+| fixed path | `location = "/old" { return 301 "/new$is_args$args"; }` |
+| fixed path with a query string | `return 301 "/new?a=1";`: the request's query string is not added |
+| absolute URL | `return 301 "https://other.site/page$is_args$args";` |
+| to a record | its URL at the moment of the command, relative when on this site |
+| to a record without a URL | skipped (warning), unless it has a fixed `destination` |
+| in every locale | one `location` per locale: `/en/old`, `/it/old`, … |
+| path with spaces, quotes, `$`, `;` or braces | skipped (warning): left to the middleware |
 
 ## robots.txt
 
