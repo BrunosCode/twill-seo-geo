@@ -23,6 +23,11 @@ class ConfigSiteDefaults implements SiteDefaults
         return $this->configValue('twitter_site');
     }
 
+    public function organization(): array
+    {
+        return (array) config('seo-geo.features.structured_data.organization', []);
+    }
+
     protected function configValue(string $name): ?string
     {
         $value = config("seo-geo.features.head.{$name}");

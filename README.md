@@ -214,12 +214,28 @@ x-default is left out when the page has no URL in its locale. The checklist chec
 
 | Node | `@id` | When | From |
 | --- | --- | --- | --- |
-| `Organization` (or `organization.type`) | `{app.url}/#organization` | the site has a name | `organization.name`, else the site name; `logo`, `same_as` |
+| `Organization` (or its type) | `{app.url}/#organization` | the site has a name | the organization (below): name, else the site name; legal name, logo, contacts, VAT ID, address, opening hours, profiles |
 | `WebSite` | `{app.url}/#website` | always | the site name; a `SearchAction` when `search_url` is set |
 | `WebPage` (or the page's type) | `{canonical}#webpage` | always | title, description, image, locale (its hreflang code), `datePublished`, `dateModified`, `breadcrumb` |
 | `Article`, `BlogPosting`, `NewsArticle` | `{canonical}#article` | the page's type is one of them; the page node stays `WebPage` | headline (social title, else title), image, dates (modified falls back to published), organization as author and publisher |
 | `BreadcrumbList` | `{canonical}#breadcrumb` | the page sets `breadcrumbs` | name and URL of each step, home first |
 | the page's own nodes | as they set them | the subject implements `ProvidesStructuredData`, or the controller calls `addStructuredData()` | `Product`, `Event`, `FAQPage` (`Schema::faq()`)... |
+
+**The organization** is the same on every page, so it belongs to the site, not to a model. Its values come from **SEO → Settings**, field by field over `seo-geo.features.structured_data.organization`: the config is the developer's default, the settings let the editors change it without a deploy.
+
+| Value | Setting | Config key | Notes |
+| --- | --- | --- | --- |
+| type | Organization type (select of `organization_types`) | `type` | `LocalBusiness` and its subtypes (`Store`, `Restaurant`...) for a place customers visit |
+| name | Organization name | `name` | empty: the site name |
+| legal name | Organization legal name | `legal_name` | |
+| logo | Organization logo (media) | `logo` | URL or path, at least 112x112 px |
+| profiles | Organization profiles, one URL per line | `same_as` | `sameAs` |
+| email, telephone | Organization email, telephone | `email`, `telephone` | telephone with the country code |
+| VAT ID | Organization VAT ID | `vat_id` | `vatID` |
+| address | street, postal code, city, region, country | `address` (`street`, `postal_code`, `city`, `region`, `country`) | one value: a filled field in the settings replaces the whole config address |
+| opening hours | Opening hours, one per line | `opening_hours` | `Mo-Fr 09:00-18:00`; only for the `LocalBusiness` types |
+
+An app with its own `site_defaults` class implements `organization()` too. The fields are in `@seoGeoSettings`, so a published settings view shows them without changes.
 
 The page's values come from `SeoData`:
 
@@ -249,7 +265,7 @@ class Post extends Model implements Linkable, ProvidesSeoData, ProvidesStructure
 
 The JSON is escaped for the `<script>` (`JSON_HEX_TAG`): a title can't close it. `enabled => false` removes the script; the Open Graph dates stay.
 
-The checklist checks the organization's name and logo and the search URL, links the Rich Results Test and the Schema Markup Validator of the home page, and per model checks `ProvidesSeoData` and whether the model says what it is (`$structuredDataType` or `ProvidesStructuredData`, else `Partial`). Under it, the model's types: the page node (`WebPage`, or `$structuredDataType`; `WebPage + BlogPosting` for an editorial type), then the `@type`s of its own nodes, read from its first record ("its own nodes (none on its first record)" when it has none, or no record). Nodes a controller adds with `addStructuredData()` aren't seen. Validate a few real pages with the two tools: the package can't know if a `Product` misses its price.
+The checklist checks the organization's name and logo (settings or config) and the search URL, links the Rich Results Test and the Schema Markup Validator of the home page, and per model checks `ProvidesSeoData` and whether the model says what it is (`$structuredDataType` or `ProvidesStructuredData`, else `Partial`). Under it, the model's types: the page node (`WebPage`, or `$structuredDataType`; `WebPage + BlogPosting` for an editorial type), then the `@type`s of its own nodes, read from its first record ("its own nodes (none on its first record)" when it has none, or no record). Nodes a controller adds with `addStructuredData()` aren't seen. Validate a few real pages with the two tools: the package can't know if a `Product` misses its price.
 
 FAQ rich results are shown by Google only for some authoritative sites; the `FAQPage` stays useful to AI engines.
 

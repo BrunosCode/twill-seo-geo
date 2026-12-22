@@ -125,16 +125,30 @@ return [
         'structured_data' => [
             'enabled' => true,
             'class' => StructuredDataFeature::class,
+            // Who publishes the site. Each value is the default of the field
+            // with the same name in SEO → Settings, which wins when filled.
             'organization' => [
-                // Organization, or a more precise type: LocalBusiness,
-                // Corporation, NewsMediaOrganization...
+                // Organization, or a more precise type of `types`.
                 'type' => 'Organization',
                 // null: the site name.
                 'name' => null,
+                'legal_name' => null,
                 // URL or path of the logo, at least 112x112 px.
                 'logo' => null,
                 // The organization's profiles: LinkedIn, Instagram, Wikipedia...
                 'same_as' => [],
+                'email' => null,
+                'telephone' => null,
+                'vat_id' => null,
+                // street, postal_code, city, region, country (ISO 3166, e.g. IT).
+                'address' => [],
+                // For the LocalBusiness types: 'Mo-Fr 09:00-18:00', 'Sa 09:00-12:00'.
+                'opening_hours' => [],
+            ],
+            // The types offered by the settings.
+            'organization_types' => [
+                'Organization', 'Corporation', 'LocalBusiness', 'Store', 'Restaurant',
+                'ProfessionalService', 'EducationalOrganization', 'NGO', 'NewsMediaOrganization',
             ],
             // The site search, for a SearchAction:
             // '/search?q={search_term_string}'. null: none.

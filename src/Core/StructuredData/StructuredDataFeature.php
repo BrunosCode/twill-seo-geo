@@ -20,13 +20,14 @@ class StructuredDataFeature extends BaseFeature
 
     public function checks(): array
     {
-        $organization = (array) $this->option('organization', []);
-        $name = $organization['name'] ?? app(SiteDefaults::class)->siteName();
+        $site = app(SiteDefaults::class);
+        $organization = $site->organization();
+        $name = $organization['name'] ?? null ?: $site->siteName();
         $search = $this->option('search_url');
 
         return [
-            Check::that('The organization has a name', is_string($name) && $name !== '', 'Set organization.name, or the site name.'),
-            Check::that('The organization has a logo', ! empty($organization['logo']), 'Set organization.logo: Google shows it next to the results.'),
+            Check::that('The organization has a name', is_string($name) && $name !== '', 'Set the organization name in SEO → Settings (or organization.name), or the site name.'),
+            Check::that('The organization has a logo', ! empty($organization['logo']), 'Set the organization logo in SEO → Settings (or organization.logo): Google shows it next to the results.'),
             Check::that(
                 'The site search is described',
                 $search === null || (is_string($search) && str_contains($search, '{search_term_string}')),

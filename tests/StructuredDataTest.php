@@ -1,11 +1,13 @@
 <?php
 
+use A17\Twill\Models\Block;
 use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\ProvidesStructuredData;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\Schema;
+use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
@@ -178,4 +180,64 @@ it('reads the own node types from the first record of the model', function () {
 
     expect(app(FeatureRegistry::class)->get('structured_data')->modelSummary($product::class))
         ->toBe('ItemPage + Product + Thing + FAQPage');
+});
+
+it('describes a local business with its contacts, address and hours', function () {
+    config(['seo-geo.features.structured_data.organization' => [
+        'type' => 'Store',
+        'name' => 'Demo shop',
+        'legal_name' => 'Demo S.r.l.',
+        'email' => 'info@example.test',
+        'telephone' => '+39 02 1234567',
+        'vat_id' => 'IT01234567890',
+        'address' => ['street' => 'Via Roma 1', 'postal_code' => '20121', 'city' => 'Milano', 'country' => 'IT'],
+        'opening_hours' => ['Mo-Fr 09:00-18:00'],
+    ]]);
+    app(SeoContext::class)->set(new SeoData(title: 'Hello'));
+
+    expect(graph()['Store'])->toMatchArray([
+        'name' => 'Demo shop',
+        'legalName' => 'Demo S.r.l.',
+        'email' => 'info@example.test',
+        'telephone' => '+39 02 1234567',
+        'vatID' => 'IT01234567890',
+        'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Via Roma 1', 'postalCode' => '20121', 'addressLocality' => 'Milano', 'addressCountry' => 'IT'],
+        'openingHours' => ['Mo-Fr 09:00-18:00'],
+    ]);
+});
+
+it('takes the organization from the SEO settings over the config', function () {
+    config(['seo-geo.features.structured_data.organization' => [
+        'type' => 'Organization',
+        'name' => 'From the config',
+        'logo' => '/config-logo.png',
+        'same_as' => ['https://www.linkedin.com/company/config'],
+        'address' => ['city' => 'Roma', 'country' => 'IT'],
+    ]]);
+    $block = Mockery::mock(Block::class)->makePartial();
+    $block->content = [
+        'organization_type' => 'LocalBusiness',
+        'organization_name' => 'From the settings',
+        'organization_same_as' => "https://www.instagram.com/demo\n\nhttps://www.linkedin.com/company/demo\n",
+        'organization_city' => 'Milano',
+        'organization_vat_id' => '',
+    ];
+    $block->shouldReceive('image')->with('organization_logo', 'default', [], true)->andReturn('https://cdn.example.test/logo.png');
+    $defaults = new class($block) extends TwillSettingsSiteDefaults
+    {
+        public function __construct(private Block $block) {}
+
+        protected function settings(): ?Block
+        {
+            return $this->block;
+        }
+    };
+
+    expect($defaults->organization())->toBe([
+        'type' => 'LocalBusiness',
+        'name' => 'From the settings',
+        'logo' => 'https://cdn.example.test/logo.png',
+        'same_as' => ['https://www.instagram.com/demo', 'https://www.linkedin.com/company/demo'],
+        'address' => ['city' => 'Milano'],
+    ]);
 });

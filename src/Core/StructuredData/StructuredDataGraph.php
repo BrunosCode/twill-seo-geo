@@ -115,22 +115,36 @@ class StructuredDataGraph
     /** @return array<string, mixed>|null */
     private function organization(string $home): ?array
     {
-        $config = (array) ($this->config['organization'] ?? []);
-        $name = $config['name'] ?? $this->site->siteName();
+        $organization = $this->site->organization();
+        $name = $organization['name'] ?? null ?: $this->site->siteName();
 
         if (! is_string($name) || $name === '') {
             return null;
         }
 
-        $logo = $config['logo'] ?? null;
+        $logo = $organization['logo'] ?? null;
+        $address = array_filter((array) ($organization['address'] ?? []));
 
         return array_filter([
-            '@type' => $config['type'] ?? 'Organization',
+            '@type' => $organization['type'] ?? null ?: 'Organization',
             '@id' => $home.'#organization',
             'name' => $name,
+            'legalName' => $organization['legal_name'] ?? null,
             'url' => $home,
             'logo' => is_string($logo) && $logo !== '' ? ['@type' => 'ImageObject', 'url' => $this->absolute($logo)] : null,
-            'sameAs' => array_values((array) ($config['same_as'] ?? [])) ?: null,
+            'email' => $organization['email'] ?? null,
+            'telephone' => $organization['telephone'] ?? null,
+            'vatID' => $organization['vat_id'] ?? null,
+            'address' => $address !== [] ? array_filter([
+                '@type' => 'PostalAddress',
+                'streetAddress' => $address['street'] ?? null,
+                'postalCode' => $address['postal_code'] ?? null,
+                'addressLocality' => $address['city'] ?? null,
+                'addressRegion' => $address['region'] ?? null,
+                'addressCountry' => $address['country'] ?? null,
+            ]) : null,
+            'openingHours' => array_values((array) ($organization['opening_hours'] ?? [])) ?: null,
+            'sameAs' => array_values((array) ($organization['same_as'] ?? [])) ?: null,
         ]);
     }
 

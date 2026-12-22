@@ -12,8 +12,10 @@ use Illuminate\Support\ItemNotFoundException;
 
 /**
  * The site defaults from the Twill settings section of twill-metadata
- * (seo.metadata: site_title, default_social_image, site_twitter), falling
- * back to seo-geo.features.head when the section or a value is missing.
+ * (seo.metadata: site_title, default_social_image, site_twitter) and the
+ * organization_* fields of the package, falling back to the config
+ * (seo-geo.features.head, seo-geo.features.structured_data.organization)
+ * when the section or a value is missing.
  */
 class TwillSettingsSiteDefaults extends ConfigSiteDefaults
 {
@@ -32,6 +34,40 @@ class TwillSettingsSiteDefaults extends ConfigSiteDefaults
     public function twitterSite(): ?string
     {
         return $this->text($this->settings()?->translatedInput('site_twitter')) ?? parent::twitterSite();
+    }
+
+    public function organization(): array
+    {
+        $settings = $this->settings();
+        $config = parent::organization();
+
+        if ($settings === null) {
+            return $config;
+        }
+
+        $input = fn (string $name) => $this->text($settings->input("organization_{$name}"));
+        $lines = fn (string $name) => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $input($name)) ?: [])));
+        $address = array_filter([
+            'street' => $input('street'),
+            'postal_code' => $input('postal_code'),
+            'city' => $input('city'),
+            'region' => $input('region'),
+            'country' => $input('country'),
+        ]);
+
+        return array_merge($config, array_filter([
+            'type' => $input('type'),
+            'name' => $input('name'),
+            'legal_name' => $input('legal_name'),
+            'logo' => $this->text($settings->image('organization_logo', 'default', [], true)),
+            'same_as' => $lines('same_as'),
+            'email' => $input('email'),
+            'telephone' => $input('telephone'),
+            'vat_id' => $input('vat_id'),
+            // The address is one value: filled fields replace the config's.
+            'address' => $address,
+            'opening_hours' => $lines('opening_hours'),
+        ]));
     }
 
     /** The settings block, read once; null when the app has no such section. */
