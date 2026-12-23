@@ -38,6 +38,11 @@ final class SeoData
          * @var list<array{name: string, url: string}>|null
          */
         public readonly ?array $breadcrumbs = null,
+        /**
+         * The page's own name, without the site name the title may end
+         * with: the name and headline of the structured data. Null: the title.
+         */
+        public readonly ?string $name = null,
     ) {}
 
     /** A copy with some values changed, by name. */

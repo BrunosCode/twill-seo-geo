@@ -97,6 +97,7 @@ class SeoContext
             modifiedAt: $data->modifiedAt,
             schemaType: $data->schemaType,
             breadcrumbs: $data->breadcrumbs,
+            name: $data->name ?? $title,
         );
     }
 

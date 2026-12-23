@@ -57,7 +57,14 @@ it('falls back to the model title plus the site name, as twill-metadata', functi
 
     expect($data->title)->toBe('Hello - Demo site')
         ->and($data->ogTitle)->toBe('Hello - Demo site')
+        ->and($data->name)->toBe('Hello')
         ->and($data->description)->toBeNull();
+});
+
+it('names the page in the structured data without the site name, or as the editor wrote it', function () {
+    $this->repository->update($this->article->id, seoForm(['metadata[title]' => ['en' => 'Hello | Brand']]));
+
+    expect($this->article->fresh()->seoData()->name)->toBe('Hello | Brand');
 });
 
 it('falls back to the columns of seo-geo.features.meta.fallbacks', function () {

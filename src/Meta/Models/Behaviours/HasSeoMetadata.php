@@ -54,7 +54,8 @@ trait HasSeoMetadata
     public function seoData(): SeoData
     {
         $metadata = $this->metadata;
-        $title = $this->seoMetadataValue($metadata, 'title') ?? $this->seoFallbackTitle();
+        $metaTitle = $this->seoMetadataValue($metadata, 'title');
+        $title = $metaTitle ?? $this->seoFallbackTitle();
         $description = $this->seoMetadataValue($metadata, 'description') ?? $this->seoFallbackValue('description');
 
         return new SeoData(
@@ -71,6 +72,9 @@ trait HasSeoMetadata
             publishedAt: $this->seoPublishedAt(),
             modifiedAt: $this->seoModifiedAt(),
             schemaType: PageTypes::resolve($this, $this->seoMetadataValue($metadata, 'schema_type')),
+            // The structured data name the page without the site name the
+            // fallback title adds; an editor's meta title stays as written.
+            name: $metaTitle ?? $this->seoFallbackValue('title'),
         );
     }
 

@@ -111,6 +111,17 @@ it('adds the breadcrumbs and the page own nodes', function () {
         ->and($graph['Event']['name'])->toBe('Launch');
 });
 
+it('names the page and the article without the site name of the title', function () {
+    config(['seo-geo.features.structured_data.organization.name' => 'Demo']);
+    app(SeoContext::class)->set(new SeoData(title: 'News - Demo site', name: 'News', schemaType: 'BlogPosting'));
+
+    $graph = graph();
+
+    expect($graph['WebPage']['name'])->toBe('News')
+        ->and($graph['BlogPosting']['headline'])->toBe('News')
+        ->and(app(SeoContext::class)->resolve()->title)->toBe('News - Demo site');
+});
+
 it('keeps a closing script tag in a title inside the JSON', function () {
     app(SeoContext::class)->set(new SeoData(title: '</script><script>alert(1)</script>'));
 
