@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string $sitemapable_type
  * @property int $sitemapable_id
  * @property Carbon|null $last_modified_at
+ * @property string|null $title
+ * @property string|null $description
  */
 class SitemapItem extends Model
 {
@@ -26,7 +28,7 @@ class SitemapItem extends Model
 
     protected $table = 'sitemap_items';
 
-    protected $fillable = ['published', 'sitemapable_type', 'sitemapable_id', 'locale', 'url', 'last_modified_at'];
+    protected $fillable = ['published', 'sitemapable_type', 'sitemapable_id', 'locale', 'url', 'last_modified_at', 'title', 'description'];
 
     protected $casts = [
         'published' => 'boolean',

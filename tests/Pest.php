@@ -5,9 +5,10 @@ use Illuminate\Support\Facades\Schema;
 
 uses(TestCase::class)->in(__DIR__);
 
+/** Twill's tables and the package's, as in an app: syncing a record reads its SEO image. */
 function migrateSeoGeo(): void
 {
-    test()->artisan('migrate', ['--path' => realpath(__DIR__.'/../database/migrations'), '--realpath' => true])->assertSuccessful();
+    test()->artisan('migrate')->assertSuccessful();
 }
 
 function createArticlesTables(): void

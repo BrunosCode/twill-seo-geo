@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers. Planned: previews and checks in the SEO fields, images, IndexNow, verification codes.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers. Planned: images, IndexNow, verification codes.
 
 ## Requirements
 
@@ -112,6 +112,21 @@ public function getForm(TwillModelContract $model): Form
 The model is optional: with it, a model with `$structuredDataTypes` gets the page type select (see [Structured data](#structured-data)). `@seoGeoFields` reads it from the form's `$item`.
 
 The options of the Open Graph type and card type selects and the og_image crops are in `seo-geo.features.meta`. The checklist checks the tables and, for each model in `seo-geo.models`, the model and repository traits and the og_image role.
+
+**Preview and advice.** The accordion opens with the page as saved, in each locale it is published in: as a search result (address, title, description, cut where search engines cut them) and as a social card (image, site, social title and description), then the advice:
+
+| Advice | When |
+| --- | --- |
+| ⚠ title or description missing, short or long | outside `seo-geo.features.meta.lengths` (title 30–60, description 70–160 characters); the field notes show the same lengths |
+| ⚠ no social image | neither the page nor SEO → Settings has one |
+| ⚠ noindex | the page is left out of search engines, the sitemap and llms.txt |
+| ⚠ same title or description as another page | another public page in the same locale shows the same value (up to 5 listed) |
+| ℹ nofollow, canonical to another page, not public in a locale | as said |
+| ✓ | lengths fine, social image set |
+
+The values are those of `seoData()` with the fallbacks (title plus site name, site default image), so the preview matches the head. A new record shows the preview once saved. The preview doesn't follow the fields while typing: it is rendered by the server, as the sitemap browser below.
+
+**Duplicates.** The sync of the sitemap keeps the title and description of each URL in `sitemap_items`, so finding pages that share them is one query: the advice of a record, and the checklist (`No two pages with the same title / description`, the most shared listed). Only public pages count. After installing, run `php artisan seo-geo:sitemap:sync` to fill them.
 
 ## Head tags
 

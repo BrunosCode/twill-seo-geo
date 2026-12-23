@@ -2,12 +2,14 @@
 
 namespace BrunosCode\TwillSeoGeo\Meta\Forms;
 
+use A17\Twill\Services\Forms\BladePartial;
 use A17\Twill\Services\Forms\Fields\Browser;
 use A17\Twill\Services\Forms\Fields\Checkbox;
 use A17\Twill\Services\Forms\Fields\Input;
 use A17\Twill\Services\Forms\Fields\Medias;
 use A17\Twill\Services\Forms\Fields\Select;
 use A17\Twill\Services\Forms\Fieldset;
+use BrunosCode\TwillSeoGeo\Core\Head\SeoAdvice;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
@@ -28,16 +30,22 @@ class SeoFieldset
 {
     public static function make(?object $model = null): Fieldset
     {
+        $advice = new SeoAdvice((array) config('seo-geo.features.meta.lengths', []));
+        [$titleMin, $titleMax] = $advice->range('title');
+        [$descriptionMin, $descriptionMax] = $advice->range('description');
+
         $fields = [
+            // The page as a search result and a social card, and the advice, as saved.
+            BladePartial::make()->view('twill-seo-geo::fields.preview'),
             Input::make()
                 ->name('metadata[title]')
                 ->label('Meta Title')
-                ->note('Recommended length 40 - 60 characters')
+                ->note("Recommended length {$titleMin} - {$titleMax} characters")
                 ->translatable(),
             Input::make()
                 ->name('metadata[description]')
                 ->label('Meta Description')
-                ->note('Recommended length 80 - 120 characters')
+                ->note("Recommended length {$descriptionMin} - {$descriptionMax} characters")
                 ->type('textarea')
                 ->rows(2)
                 ->translatable(),

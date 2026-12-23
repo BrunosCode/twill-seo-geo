@@ -4,17 +4,25 @@
     come from config; the controller variables twill-metadata needed
     ($metadata_card_type_options, $metadata_og_type_options) still win when set.
 --}}
+@php
+    $seoGeoAdvice = new \BrunosCode\TwillSeoGeo\Core\Head\SeoAdvice((array) config('seo-geo.features.meta.lengths', []));
+    [$seoGeoTitleMin, $seoGeoTitleMax] = $seoGeoAdvice->range('title');
+    [$seoGeoDescriptionMin, $seoGeoDescriptionMax] = $seoGeoAdvice->range('description');
+@endphp
+
+@include('twill-seo-geo::fields.preview')
+
 @formField('input', [
     'name' => 'metadata[title]',
     'label' => 'Meta Title',
-    'note' => 'Recommended length 40 - 60 characters',
+    'note' => "Recommended length {$seoGeoTitleMin} - {$seoGeoTitleMax} characters",
     'translated' => true,
 ])
 
 @formField('input', [
     'name' => 'metadata[description]',
     'label' => 'Meta Description',
-    'note' => 'Recommended length 80 - 120 characters',
+    'note' => "Recommended length {$seoGeoDescriptionMin} - {$seoGeoDescriptionMax} characters",
     'type' => 'textarea',
     'rows' => 2,
     'translated' => true,

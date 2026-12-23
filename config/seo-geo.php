@@ -57,6 +57,12 @@ return [
             ],
             // Crops of the og_image media role, added to the $mediasParams of
             // every model with HasSeoMetadata (a model can define its own).
+            // The lengths the SEO accordion advises, in characters: [min, max].
+            // Search engines cut by width, about 60 and 160 characters.
+            'lengths' => [
+                'title' => [30, 60],
+                'description' => [70, 160],
+            ],
             'og_image_crops' => [
                 'default' => [
                     [

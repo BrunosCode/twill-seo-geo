@@ -2,11 +2,14 @@
 
 namespace BrunosCode\TwillSeoGeo\Sitemap;
 
+use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
 use BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Keeps a record's sitemap_items equal to its sitemapUrls(): one row per
@@ -15,6 +18,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class SitemapSync
 {
+    private ?bool $hasSeoColumns = null;
+
     public function sync(Model $record): void
     {
         if (! $record instanceof Linkable) {
@@ -29,14 +34,14 @@ class SitemapSync
             /** @var SitemapItem|null $item */
             $item = $items->get($locale);
 
+            $values = ['url' => $url, 'last_modified_at' => $lastModified] + $this->seoValues($record, $locale);
+
             if ($item === null) {
-                SitemapItem::create([
+                SitemapItem::create($values + [
                     'published' => true,
                     'sitemapable_type' => $record->getMorphClass(),
                     'sitemapable_id' => $record->getKey(),
                     'locale' => $locale,
-                    'url' => $url,
-                    'last_modified_at' => $lastModified,
                 ]);
 
                 continue;
@@ -46,7 +51,7 @@ class SitemapSync
                 event(new SitemapUrlChanged($record, $locale, $item->url, $url, $item->published));
             }
 
-            $item->update(['url' => $url, 'last_modified_at' => $lastModified]);
+            $item->update($values);
         }
 
         // Locales where the page is no longer visible. Not except(): on an
@@ -57,6 +62,35 @@ class SitemapSync
     public function forget(Model $record): void
     {
         SitemapItem::query()->of($record)->get()->each->forceDelete();
+    }
+
+    /**
+     * The title and description the page shows in a locale, for the checks
+     * of duplicates; none before the migration that adds their columns.
+     *
+     * @return array{title?: string|null, description?: string|null}
+     */
+    private function seoValues(Model $record, string $locale): array
+    {
+        $this->hasSeoColumns ??= Schema::hasColumn('sitemap_items', 'title');
+
+        if (! $this->hasSeoColumns || ! $record instanceof ProvidesSeoData) {
+            return [];
+        }
+
+        $previous = app()->getLocale();
+        app()->setLocale($locale);
+
+        try {
+            $seo = $record->seoData();
+        } finally {
+            app()->setLocale($previous);
+        }
+
+        return [
+            'title' => $seo->title !== null ? Str::limit($seo->title, 509) : null,
+            'description' => $seo->description,
+        ];
     }
 
     private function isGone(Model $record): bool

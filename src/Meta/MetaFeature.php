@@ -5,10 +5,12 @@ namespace BrunosCode\TwillSeoGeo\Meta;
 use A17\Twill\Repositories\Behaviors\HandleTranslations;
 use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
 use BrunosCode\TwillSeoGeo\Core\Status\Check;
+use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
 use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\HandleSeoMetadata;
 use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\SeoMetadataFormHooks;
+use BrunosCode\TwillSeoGeo\Sitemap\SeoDuplicates;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -31,7 +33,7 @@ class MetaFeature extends BaseFeature
             ? array_diff((new Metadata)->getTranslatedAttributes(), Schema::getColumnListing('metadata_translations'))
             : [];
 
-        return [
+        $checks = [
             Check::that(
                 'The metadata tables exist',
                 Schema::hasTable('metadata') && Schema::hasTable('metadata_translations'),
@@ -43,6 +45,37 @@ class MetaFeature extends BaseFeature
                 'Missing columns: '.implode(', ', $missingColumns).'.',
             ),
         ];
+
+        return [...$checks, ...$this->duplicateChecks()];
+    }
+
+    /**
+     * Pages of the sitemap sharing a title or a description: search engines
+     * can't tell them apart.
+     *
+     * @return list<Check>
+     */
+    protected function duplicateChecks(): array
+    {
+        if (! app(FeatureRegistry::class)->isEnabled('sitemap')) {
+            return [];
+        }
+
+        $duplicates = app(SeoDuplicates::class);
+
+        if (! $duplicates->available()) {
+            return [Check::that('The sitemap keeps the title and description of its pages', false, 'Run the migrations, then php artisan seo-geo:sitemap:sync.')];
+        }
+
+        return array_map(function (string $field) use ($duplicates) {
+            $shared = $duplicates->all($field, 3);
+
+            return Check::that(
+                "No two pages with the same {$field}",
+                $shared === [],
+                implode('; ', array_map(fn (array $row) => $row['locale'].': "'.Str::limit($row['value'], 60).'" ('.$row['pages'].' pages)', $shared)).'. Write a meta '.$field.' for each.',
+            );
+        }, SeoDuplicates::FIELDS);
     }
 
     public function appliesToModels(): bool
