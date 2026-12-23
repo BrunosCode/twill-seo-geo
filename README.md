@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, images (alt text, image sitemap), the 404 log, `llms.txt` with the pages in Markdown, `robots.txt` with the AI crawlers, and IndexNow. Planned: verification codes.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, images (alt text, image sitemap), the 404 log, `llms.txt` with the pages in Markdown, `robots.txt` with the AI crawlers, IndexNow and the verification codes of the webmaster tools.
 
 ## Requirements
 
@@ -172,7 +172,19 @@ Without the section, or with a value left empty, they come from `seo-geo.feature
 
 **Differences from twill-metadata and SEOTools**, to check when comparing the `<head>` before and after the switch: `og:type` prints the value (`website`) instead of the label (`Website`); `og:url` is the canonical; `og:site_name`, `twitter:card` and `twitter:site` are printed when set.
 
-The checklist checks that the site name and default image are set and that each model implements `ProvidesSeoData`. It cannot see the layout or the controllers.
+**Verification codes.** The webmaster tools ask to prove the site is yours; the meta tag way needs no file nor DNS access. Paste the code, or the whole tag the tool shows, in SEO → Settings (else `seo-geo.features.head.verification`): the head of every page prints it.
+
+| Service | Setting | Meta tag |
+| --- | --- | --- |
+| Google Search Console | Google Search Console verification (`google`) | `google-site-verification` |
+| Bing Webmaster Tools | Bing Webmaster Tools verification (`bing`) | `msvalidate.01` |
+| Yandex Webmaster | Yandex Webmaster verification (`yandex`) | `yandex-verification` |
+| Facebook (Meta) | Facebook (Meta) domain verification (`facebook`) | `facebook-domain-verification` |
+| Pinterest | Pinterest verification (`pinterest`) | `p:domain_verify` |
+
+Keep the tag after the verification: the tools check it again. Bing can also import the site from Search Console, without a code.
+
+The checklist checks that the site name and default image are set, which tools the site is verified for, links Google Search Console and Bing Webmaster Tools for the site, and checks that each model implements `ProvidesSeoData`. It cannot see the layout or the controllers.
 
 ## Canonical
 

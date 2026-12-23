@@ -99,6 +99,18 @@ return [
             'twitter_site' => null,
             // Between the page title and the site name, when the title falls back.
             'title_separator' => ' - ',
+            // The codes of the webmaster tools, defaults of the fields in
+            // SEO → Settings: the code, or the whole <meta> tag they show.
+            'verification' => [
+                'google' => null,
+                'bing' => null,
+                'yandex' => null,
+                'facebook' => null,
+                'pinterest' => null,
+            ],
+            // Links in the checklist, over Google Search Console and Bing
+            // Webmaster Tools.
+            'links' => [],
         ],
 
         // The default canonical: the URL without query string, except these

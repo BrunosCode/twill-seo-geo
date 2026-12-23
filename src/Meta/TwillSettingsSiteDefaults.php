@@ -8,6 +8,7 @@ use A17\Twill\Exceptions\Settings\SettingsSectionDoesNotExistException;
 use A17\Twill\Facades\TwillAppSettings;
 use A17\Twill\Models\Block;
 use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\Head\Verification;
 use Illuminate\Support\ItemNotFoundException;
 
 /**
@@ -79,6 +80,18 @@ class TwillSettingsSiteDefaults extends ConfigSiteDefaults
             'summary' => $this->text($settings?->input('llms_summary')) ?? $config['summary'],
             'details' => $this->text($settings?->input('llms_details')) ?? $config['details'],
         ];
+    }
+
+    public function verifications(): array
+    {
+        $settings = $this->settings();
+        $codes = parent::verifications();
+
+        foreach (array_keys(Verification::SERVICES) as $service) {
+            $codes[$service] = Verification::code($settings?->input("verification_{$service}")) ?? ($codes[$service] ?? null);
+        }
+
+        return $codes;
     }
 
     /** The settings block, read once; null when the app has no such section. */

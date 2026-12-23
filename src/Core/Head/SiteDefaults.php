@@ -32,4 +32,12 @@ interface SiteDefaults
      * @return array{summary: string|null, details: string|null}
      */
     public function llms(): array;
+
+    /**
+     * The verification codes of the webmaster tools, service => code
+     * (google, bing, yandex, facebook, pinterest): see Verification.
+     *
+     * @return array<string, string|null>
+     */
+    public function verifications(): array;
 }

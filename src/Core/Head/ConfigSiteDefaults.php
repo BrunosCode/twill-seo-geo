@@ -36,6 +36,11 @@ class ConfigSiteDefaults implements SiteDefaults
         ];
     }
 
+    public function verifications(): array
+    {
+        return array_map(fn ($code) => Verification::code($code), (array) config('seo-geo.features.head.verification', []));
+    }
+
     protected function configValue(string $name): ?string
     {
         $value = config("seo-geo.features.head.{$name}");

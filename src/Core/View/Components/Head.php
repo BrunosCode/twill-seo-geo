@@ -4,6 +4,7 @@ namespace BrunosCode\TwillSeoGeo\Core\View\Components;
 
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\Head\Verification;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -22,6 +23,7 @@ class Head extends Component
             'siteName' => $this->site->siteName(),
             'twitterSite' => $this->site->twitterSite(),
             'structuredData' => $this->seo->structuredData(),
+            'verifications' => Verification::tags($this->site->verifications()),
         ]);
     }
 }

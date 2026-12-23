@@ -40,6 +40,9 @@
 @if ($twitterSite)
 <meta name="twitter:site" content="{{ $twitterSite }}">
 @endif
+@foreach ($verifications as $name => $code)
+<meta name="{{ $name }}" content="{{ $code }}">
+@endforeach
 @if ($structuredData)
 <script type="application/ld+json">
 {!! $structuredData !!}

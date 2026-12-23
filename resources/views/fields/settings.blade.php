@@ -120,3 +120,12 @@
     'note' => 'Optional, in Markdown: what an AI assistant should know before reading the pages',
 ])
 @endif
+
+{{-- The codes of the webmaster tools, printed in the head: empty fields use seo-geo.features.head.verification. --}}
+@foreach (\BrunosCode\TwillSeoGeo\Core\Head\Verification::SERVICES as $seoGeoService => [$seoGeoMeta, $seoGeoLabel])
+    @formField('input', [
+        'name' => 'verification_'.$seoGeoService,
+        'label' => $seoGeoLabel.' verification',
+        'note' => 'The code, or the whole meta tag the tool shows ('.$seoGeoMeta.')',
+    ])
+@endforeach
