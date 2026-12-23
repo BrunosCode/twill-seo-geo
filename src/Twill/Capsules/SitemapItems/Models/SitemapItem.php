@@ -3,6 +3,7 @@
 namespace BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models;
 
 use A17\Twill\Models\Model;
+use BrunosCode\TwillSeoGeo\Core\IndexNow\PendingUrls;
 use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -37,11 +38,31 @@ class SitemapItem extends Model
         'images' => 'array',
     ];
 
-    /** llms.txt lists the sitemap URLs: its cache goes with any change. */
+    /**
+     * llms.txt lists the sitemap URLs: its cache goes with any change.
+     * IndexNow gets the URLs that appear, change, are updated or go away.
+     */
     protected static function booted(): void
     {
         static::saved(fn () => DatabaseLlmsSource::forget());
         static::deleted(fn () => DatabaseLlmsSource::forget());
+
+        static::created(function (SitemapItem $item) {
+            if ($item->published) {
+                app(PendingUrls::class)->add($item->url);
+            }
+        });
+        static::updated(function (SitemapItem $item) {
+            if ($item->wasChanged(['url', 'last_modified_at', 'published'])) {
+                // The old URL too: the engines learn it is gone.
+                app(PendingUrls::class)->add($item->url, $item->wasChanged('url') ? $item->getOriginal('url') : null);
+            }
+        });
+        static::deleted(function (SitemapItem $item) {
+            if ($item->published) {
+                app(PendingUrls::class)->add($item->url);
+            }
+        });
     }
 
     public function sitemapable(): MorphTo

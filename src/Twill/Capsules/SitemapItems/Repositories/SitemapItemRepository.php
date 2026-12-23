@@ -4,6 +4,7 @@ namespace BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Repositories;
 
 use A17\Twill\Models\Contracts\TwillModelContract;
 use A17\Twill\Repositories\ModuleRepository;
+use BrunosCode\TwillSeoGeo\Core\IndexNow\PendingUrls;
 use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 
@@ -19,6 +20,11 @@ class SitemapItemRepository extends ModuleRepository
     {
         parent::afterUpdateBasic($object, $fields);
         DatabaseLlmsSource::forget();
+
+        // In or out of the sitemap: the engines recrawl it.
+        if ($object instanceof SitemapItem && array_key_exists('published', $fields)) {
+            app(PendingUrls::class)->add($object->url);
+        }
     }
 
     public function afterDelete(TwillModelContract $object): void

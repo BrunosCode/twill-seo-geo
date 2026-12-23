@@ -6,6 +6,7 @@ use BrunosCode\TwillSeoGeo\Core\Hreflang\HreflangFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataFeature;
 use BrunosCode\TwillSeoGeo\Images\ImagesFeature;
+use BrunosCode\TwillSeoGeo\IndexNow\IndexNowFeature;
 use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
 use BrunosCode\TwillSeoGeo\Llms\LlmsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
@@ -189,6 +190,26 @@ return [
             'source' => DatabaseSitemapSource::class,
             // Links in the checklist, over the one to the package's
             // sitemap.xml: label => URL, null removes one.
+            'links' => [],
+        ],
+
+        // IndexNow (indexnow.org): the sitemap URLs that appear, change or
+        // go away are submitted to Bing, Yandex, Seznam, Naver... when the
+        // request ends. Off by default: it calls an external service. In the
+        // published config: 'enabled' => env('SEO_GEO_INDEXNOW', false),
+        // 'key' => env('SEO_GEO_INDEXNOW_KEY').
+        'indexnow' => [
+            'enabled' => false,
+            'class' => IndexNowFeature::class,
+            // 8–128 letters, digits or dashes; served at /{key}.txt.
+            'key' => null,
+            // Where it submits from; null: robots.indexable_environments.
+            'environments' => null,
+            'endpoint' => 'https://api.indexnow.org/indexnow',
+            // null: after the response, in the same process; else a queue
+            // connection (and `queue`) for a worker.
+            'queue_connection' => null,
+            'queue' => null,
             'links' => [],
         ],
 

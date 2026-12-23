@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, images (alt text, image sitemap), the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers. Planned: IndexNow, verification codes.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, images (alt text, image sitemap), the 404 log, `llms.txt` with the pages in Markdown, `robots.txt` with the AI crawlers, and IndexNow. Planned: verification codes.
 
 ## Requirements
 
@@ -413,6 +413,42 @@ flowchart TD
 `SitemapUrlChanged` (record, locale, old and new URL, `wasIncluded` = the row was in the sitemap) fires only for a URL that was public: the record had a row, so it was visible at its last sync. A page not visible before (unpublished, not published in that locale, new) fires nothing; so does a page that stops being visible, whose rows are deleted: when it comes back with another URL, there is no old URL to follow. The package listens to it to [redirect the old URL](#redirects).
 
 `seo-geo.features.sitemap.source` swaps where the URLs come from (a class implementing `Core\Sitemap\SitemapSource`). The checklist checks the table, the routes, a static `public/sitemap.xml`, and for each model `Linkable` and `HandleSitemap`.
+
+## IndexNow
+
+[IndexNow](https://www.indexnow.org) tells Bing, Yandex, Seznam, Naver and the other engines that share it which URLs changed, so they crawl them at once instead of at their next visit. Google doesn't use it: it reads the sitemap.
+
+It is **off by default**, because it calls an external service. Turn it on per environment in the published config:
+
+```php
+'indexnow' => [
+    'enabled' => env('SEO_GEO_INDEXNOW', false),
+    'key' => env('SEO_GEO_INDEXNOW_KEY'), // php -r "echo bin2hex(random_bytes(16));"
+    'environments' => null, // null: robots.indexable_environments (production)
+    // ...
+],
+```
+
+The key (8–128 letters, digits or dashes) proves the site is yours: the package serves it at `/{key}.txt`. It submits only where all three hold: enabled, a valid key, an environment of `environments`; elsewhere it collects nothing.
+
+What is submitted, from the [sync of the sitemap](#how-the-sitemap-urls-are-updated):
+
+| Change | Submitted |
+| --- | --- |
+| a URL enters the sitemap (record created, published, published in a locale) | the URL |
+| a record is saved and its URL or last modification changes | the URL, and the old one when it changed |
+| a URL leaves the sitemap (unpublished, deleted, noindex) | the URL, so the engines see it is gone |
+| an editor publishes or unpublishes a URL in SEO → Sitemap | the URL |
+| `seo-geo:sitemap:sync` | every URL it adds, changes or removes |
+
+The URLs of a request or a command are submitted together when it ends, after the response: one request per host and per 10,000 URLs. With `queue_connection` (and `queue`) the submission goes to a worker instead. A failure is reported (`report()`) and doesn't touch the save.
+
+```bash
+php artisan seo-geo:indexnow https://www.example.com/en/about   # some URLs
+php artisan seo-geo:indexnow --all                               # every URL of the sitemap, after going live
+```
+
+The checklist checks the sitemap, the key and its file, says where it submits from and shows the last answer (`202`: accepted; `403` key not valid; `422` URLs of another host, or key file not found; `429` too many requests), and links the key file.
 
 ## Redirects
 

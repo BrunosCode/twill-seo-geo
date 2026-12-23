@@ -10,6 +10,8 @@ use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
+use BrunosCode\TwillSeoGeo\Core\IndexNow\IndexNow;
+use BrunosCode\TwillSeoGeo\Core\IndexNow\PendingUrls;
 use BrunosCode\TwillSeoGeo\Core\Llms\LlmsController;
 use BrunosCode\TwillSeoGeo\Core\Llms\LlmsSource;
 use BrunosCode\TwillSeoGeo\Core\Llms\ServeMarkdownPages;
@@ -28,6 +30,8 @@ use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataGraph;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
+use BrunosCode\TwillSeoGeo\IndexNow\Commands\IndexNowCommand;
+use BrunosCode\TwillSeoGeo\IndexNow\IndexNowFeature;
 use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
 use BrunosCode\TwillSeoGeo\Llms\LlmsFeature;
 use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
@@ -56,6 +60,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             ->hasViews()
             ->hasCommand(SyncSitemapCommand::class)
             ->hasCommand(NginxRedirectsCommand::class)
+            ->hasCommand(IndexNowCommand::class)
             ->hasInstallCommand(function (InstallCommand $command) {
                 $command->publishConfigFile()->publish('seo-geo-settings');
             });
@@ -71,6 +76,8 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
         $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
         $this->app->bind(LlmsSource::class, fn ($app) => $app->make(config('seo-geo.features.llms.source', DatabaseLlmsSource::class)));
+        $this->app->bind(IndexNow::class, fn () => new IndexNow((array) config('seo-geo.features.indexnow', [])));
+        $this->app->scoped(PendingUrls::class);
         $this->app->bind(NotFoundLog::class, fn ($app) => $app->make(config('seo-geo.features.not_found.log', DatabaseNotFoundLog::class)));
         $this->app->bind(RedirectResolver::class, fn ($app) => new RedirectResolver($app->make(RedirectSource::class), new LinkedUrls, $this->redirectLocales()));
     }
@@ -94,6 +101,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->registerSitemap();
         $this->registerRedirects();
         $this->registerLlms();
+        $this->registerIndexNow();
         $this->registerNotFound();
         $this->registerSettingsGroup();
         $this->registerAdminRoutes();
@@ -182,6 +190,25 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         if (config('seo-geo.features.llms.markdown_pages', true)) {
             $this->app->make(Kernel::class)->pushMiddleware(ServeMarkdownPages::class);
         }
+    }
+
+    protected function registerIndexNow(): void
+    {
+        if (! $this->app->make(FeatureRegistry::class)->isEnabled('indexnow')) {
+            return;
+        }
+
+        $key = $this->app->make(IndexNow::class)->key();
+
+        // The key file proves the site is ours.
+        if (IndexNow::isValidKey($key)) {
+            $this->app->make(Router::class)
+                ->get("{$key}.txt", fn () => response($key, 200, ['Content-Type' => 'text/plain; charset=UTF-8']))
+                ->name(IndexNowFeature::KEY_ROUTE);
+        }
+
+        // One submission per request or command, once it is answered.
+        $this->app->terminating(fn () => $this->app->make(PendingUrls::class)->flush());
     }
 
     protected function registerNotFound(): void
