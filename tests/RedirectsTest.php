@@ -7,6 +7,7 @@ use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Http\Requests\RedirectRequest;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Repositories\RedirectRepository;
 use Illuminate\Database\Eloquent\Model;
@@ -252,6 +253,7 @@ it('saves the destination chosen in the form', function () {
 
     expect($redirect->isLinked())->toBeTrue()
         ->and($redirect->destination)->toBeNull()
+        ->and($redirects->getFormFields($redirect)['fallback_destination'])->toBeNull()
         ->and($redirects->getFormFields($redirect)['destination_type'])->toBe('record')
         ->and($redirects->getFormFields($redirect)['browsers'][Redirect::TARGET_FIELD][0]['name'])->toBe('Hello');
 
@@ -260,6 +262,35 @@ it('saves the destination chosen in the form', function () {
     expect($redirect->fresh()->isLinked())->toBeFalse()
         ->and($redirect->fresh()->destination)->toBe('/fixed')
         ->and($redirect->fresh()->locale)->toBeNull();
+});
+
+it('keeps the fallback path of a linked redirect', function () {
+    $article = $this->repository->create(englishArticle('Hello'));
+    $redirects = app(RedirectRepository::class);
+    $browser = ['browsers' => [Redirect::TARGET_FIELD => [['id' => $article->id, 'endpointType' => $article->getMorphClass()]]]];
+
+    $redirect = $redirects->create(['source' => '/b', 'destination' => '/ignored', 'fallback_destination' => '/fallback', 'destination_type' => 'record', 'published' => true] + $browser);
+
+    expect($redirect->isLinked())->toBeTrue()
+        ->and($redirect->destination)->toBe('/fallback')
+        ->and($redirects->getFormFields($redirect)['fallback_destination'])->toBe('/fallback');
+
+    $this->repository->update($article->id, englishArticle('Hello', published: false));
+    $this->get('/b')->assertRedirect('http://localhost/fallback');
+
+    $redirects->update($redirect->id, ['source' => '/b', 'fallback_destination' => '', 'destination_type' => 'record'] + $browser);
+
+    expect($redirect->fresh()->destination)->toBeNull();
+});
+
+it('rejects a fallback path that loops on the source', function () {
+    $request = new RedirectRequest(['source' => '/c', 'destination_type' => 'record', 'fallback_destination' => '/c/', 'browsers' => [Redirect::TARGET_FIELD => [['id' => 1]]]]);
+
+    expect(validator($request->all(), $request->rulesForCreate())->errors()->keys())->toBe(['fallback_destination']);
+
+    $path = new RedirectRequest(['source' => '/c', 'destination_type' => 'path', 'destination' => '/d', 'fallback_destination' => '/c']);
+
+    expect(validator($path->all(), $path->rulesForCreate())->passes())->toBeTrue();
 });
 
 it('writes linked redirects for nginx with the record URL of the moment', function () {

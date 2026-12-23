@@ -13,6 +13,9 @@ class RedirectRepository extends ModuleRepository
     /** The form field that chooses between a record and a fixed path; not a column. */
     public const DESTINATION_TYPE = 'destination_type';
 
+    /** The form field with the fixed path of a linked redirect, kept in `destination`; not a column. */
+    public const FALLBACK = 'fallback_destination';
+
     public function __construct(Redirect $model)
     {
         $this->model = $model;
@@ -41,13 +44,15 @@ class RedirectRepository extends ModuleRepository
 
         $fields[self::DESTINATION_TYPE] = $object->isLinked() || ! $object->exists ? 'record' : 'path';
         $fields['browsers'][Redirect::TARGET_FIELD] = $object->isLinked() ? [$this->browserItem($object)] : [];
+        $fields[self::FALLBACK] = $object->isLinked() ? $object->destination : null;
 
         return $fields;
     }
 
     /**
      * Keeps only the chosen destination: the record (with the locale of its
-     * URL) or the fixed path.
+     * URL and the fallback path, used when the record has no URL) or the
+     * fixed path.
      */
     public function prepareFieldsBeforeSave(TwillModelContract $object, array $fields): array
     {
@@ -59,7 +64,7 @@ class RedirectRepository extends ModuleRepository
             if ($fields[self::DESTINATION_TYPE] === 'record' && is_array($item)) {
                 $fields['redirectable_type'] = $item['endpointType'] ?? null;
                 $fields['redirectable_id'] = $item['id'] ?? null;
-                $fields['destination'] = null;
+                $fields['destination'] = ($fields[self::FALLBACK] ?? null) ?: null;
                 $fields['locale'] = ($fields['locale'] ?? null) ?: null;
             } elseif ($fields[self::DESTINATION_TYPE] === 'path') {
                 $fields['redirectable_type'] = null;
@@ -68,7 +73,7 @@ class RedirectRepository extends ModuleRepository
             }
         }
 
-        unset($fields[self::DESTINATION_TYPE]);
+        unset($fields[self::DESTINATION_TYPE], $fields[self::FALLBACK]);
 
         return $fields;
     }

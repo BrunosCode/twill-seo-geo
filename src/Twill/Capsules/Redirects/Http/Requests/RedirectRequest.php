@@ -25,6 +25,11 @@ class RedirectRequest extends Request
     private function redirectRules(): array
     {
         $source = (string) $this->input('source');
+        $notTheSource = function (string $attribute, mixed $value, Closure $fail) use ($source) {
+            if (! RedirectRule::isAbsolute((string) $value) && RedirectRule::path((string) $value) === RedirectRule::path($source)) {
+                $fail('The destination is the source: the browser would loop.');
+            }
+        };
 
         return [
             'source' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, Closure $fail) {
@@ -34,11 +39,8 @@ class RedirectRequest extends Request
             }],
             RedirectRepository::DESTINATION_TYPE => ['nullable', Rule::in(['record', 'path'])],
             'browsers.'.Redirect::TARGET_FIELD => ['exclude_unless:'.RedirectRepository::DESTINATION_TYPE.',record', 'required', 'array', 'min:1'],
-            'destination' => ['exclude_if:'.RedirectRepository::DESTINATION_TYPE.',record', 'required', 'string', 'max:2048', function (string $attribute, mixed $value, Closure $fail) use ($source) {
-                if (! RedirectRule::isAbsolute((string) $value) && RedirectRule::path((string) $value) === RedirectRule::path($source)) {
-                    $fail('The destination is the source: the browser would loop.');
-                }
-            }],
+            'destination' => ['exclude_if:'.RedirectRepository::DESTINATION_TYPE.',record', 'required', 'string', 'max:2048', $notTheSource],
+            RedirectRepository::FALLBACK => ['exclude_unless:'.RedirectRepository::DESTINATION_TYPE.',record', 'nullable', 'string', 'max:2048', $notTheSource],
             'status' => ['nullable', Rule::in(array_keys(Redirect::STATUSES))],
         ];
     }

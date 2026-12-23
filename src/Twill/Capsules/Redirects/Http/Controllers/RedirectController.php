@@ -79,11 +79,14 @@ class RedirectController extends ModuleController
                 ])),
             Browser::make()->name(Redirect::TARGET_FIELD)->label('Record')
                 ->modulesCustom($targets)->max(1)
-                ->note('The redirect leads to the record\'s current URL; if the record has none, the page answers 404.')
+                ->note('The redirect leads to the record\'s current URL; if the record has none, to the fallback below, else the page answers 404.')
                 ->connectedTo($type, 'record'),
             Select::make()->name('locale')->label('Locale of the record\'s URL')
                 ->placeholder('The locale the source starts with, else the default')
                 ->options(Options::make($locales))
+                ->connectedTo($type, 'record'),
+            Input::make()->name(RedirectRepository::FALLBACK)->label('Fallback path or URL')
+                ->note('Optional. Used when the record has no URL (deleted, unpublished, not in that locale).')
                 ->connectedTo($type, 'record'),
             Input::make()->name('destination')->label('Path or URL')
                 ->note('A path, e.g. /new/page, or an absolute URL.')
