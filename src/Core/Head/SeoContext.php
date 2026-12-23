@@ -4,6 +4,7 @@ namespace BrunosCode\TwillSeoGeo\Core\Head;
 
 use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
 use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
+use BrunosCode\TwillSeoGeo\Core\Llms\Markdown;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\ProvidesStructuredData;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataGraph;
@@ -98,7 +99,24 @@ class SeoContext
             schemaType: $data->schemaType,
             breadcrumbs: $data->breadcrumbs,
             name: $data->name ?? $title,
+            markdownUrl: $data->markdownUrl ?? $this->markdownUrl($data, $canonical),
         );
+    }
+
+    /**
+     * The Markdown version of a page that has one: indexable, with its own
+     * URL in the current locale as canonical, the feature on.
+     */
+    protected function markdownUrl(SeoData $data, string $canonical): ?string
+    {
+        $own = $data->alternates[app()->getLocale()] ?? null;
+
+        if ($data->noindex || $own === null || $own !== $canonical
+            || ! config('seo-geo.features.llms.enabled', true) || ! config('seo-geo.features.llms.markdown_pages', true)) {
+            return null;
+        }
+
+        return Markdown::urlFor($own);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models;
 
 use A17\Twill\Models\Model;
+use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,13 @@ class SitemapItem extends Model
         'published' => 'boolean',
         'last_modified_at' => 'datetime',
     ];
+
+    /** llms.txt lists the sitemap URLs: its cache goes with any change. */
+    protected static function booted(): void
+    {
+        static::saved(fn () => DatabaseLlmsSource::forget());
+        static::deleted(fn () => DatabaseLlmsSource::forget());
+    }
 
     public function sitemapable(): MorphTo
     {

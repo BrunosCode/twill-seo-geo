@@ -29,6 +29,9 @@ class Homepage extends Model implements Linkable, ProvidesSeoData
 
     public $structuredDataType = 'CollectionPage';
 
+    /** Its section of llms.txt. */
+    public $llmsSection = 'Site';
+
     public $metadataDefaultOgType = 'website';
 
     public $metadataFallbacks = ['description' => 'description'];

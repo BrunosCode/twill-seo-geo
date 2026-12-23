@@ -5,6 +5,8 @@ use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Hreflang\HreflangFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataFeature;
+use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
+use BrunosCode\TwillSeoGeo\Llms\LlmsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
@@ -219,6 +221,28 @@ return [
             'max_rows' => 10000,
             // The checklist flags the paths with at least these hits.
             'hits_to_check' => 10,
+        ],
+
+        // /llms.txt: the pages of the sitemap for AI assistants, a section
+        // per model, and each page in Markdown at its URL plus ".md".
+        'llms' => [
+            'enabled' => true,
+            'class' => LlmsFeature::class,
+            // Where the links and the Markdown come from: a class implementing
+            // BrunosCode\TwillSeoGeo\Core\Llms\LlmsSource.
+            'source' => DatabaseLlmsSource::class,
+            // The locale of the links; null: app.locale.
+            'locale' => null,
+            // The text over the links, defaults of the fields in SEO → Settings.
+            'summary' => null,
+            'details' => null,
+            // The Markdown versions (/en/about.md), linked from llms.txt and
+            // from the head of the page.
+            'markdown_pages' => true,
+            // The cache of the links, emptied when a sitemap URL changes.
+            'cache_store' => null,
+            // Links in the checklist, over llms.txt and a page in Markdown.
+            'links' => [],
         ],
 
         'robots' => [

@@ -8,6 +8,9 @@
 @foreach ($seo->alternates ?? [] as $hreflang => $url)
 <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $url }}">
 @endforeach
+@if ($seo->markdownUrl)
+<link rel="alternate" type="text/markdown" href="{{ $seo->markdownUrl }}">
+@endif
 @if ($seo->robots())
 <meta name="robots" content="{{ $seo->robots() }}">
 @endif

@@ -6,6 +6,7 @@ use A17\Twill\Models\Behaviors\HasMedias;
 use A17\Twill\Models\Behaviors\HasTranslation;
 use A17\Twill\Models\Model;
 use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
+use BrunosCode\TwillSeoGeo\Core\Llms\ProvidesMarkdown;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\ProvidesStructuredData;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
@@ -13,7 +14,7 @@ use Workbench\App\Models\Concerns\HasPublicPage;
 use Workbench\App\Models\Translations\ProductTranslation;
 
 /** Demo of a node of the model's own: a Product with its offer. */
-class Product extends Model implements Linkable, ProvidesSeoData, ProvidesStructuredData
+class Product extends Model implements Linkable, ProvidesMarkdown, ProvidesSeoData, ProvidesStructuredData
 {
     use HasMedias, HasPublicPage, HasSeoMetadata, HasTranslation;
 
@@ -30,6 +31,17 @@ class Product extends Model implements Linkable, ProvidesSeoData, ProvidesStruct
     public $metadataDefaultOgType = 'product';
 
     public $metadataFallbacks = ['description' => 'description'];
+
+    /** The facts an assistant answers with: brand, code, price, availability. */
+    public function toMarkdown(): string
+    {
+        return implode("\n", array_filter([
+            $this->brand ? "- Brand: {$this->brand}" : null,
+            $this->sku ? "- SKU: {$this->sku}" : null,
+            $this->price !== null ? '- Price: '.number_format((float) $this->price, 2, '.', '').' '.($this->currency ?: 'EUR') : null,
+            '- Availability: '.(self::AVAILABILITY[$this->availability ?: 'InStock'] ?? $this->availability),
+        ]));
+    }
 
     public function structuredData(): array
     {

@@ -101,3 +101,22 @@
     'type' => 'textarea',
     'note' => 'For the LocalBusiness types, one per line: Mo-Fr 09:00-18:00',
 ])
+
+{{-- The text of /llms.txt over its links: empty fields use seo-geo.features.llms. --}}
+@if (app(\BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry::class)->isEnabled('llms'))
+@formField('input', [
+    'name' => 'llms_summary',
+    'label' => 'llms.txt summary',
+    'type' => 'textarea',
+    'rows' => 2,
+    'note' => 'One or two sentences: who you are and what the site offers',
+])
+
+@formField('input', [
+    'name' => 'llms_details',
+    'label' => 'llms.txt details',
+    'type' => 'textarea',
+    'rows' => 6,
+    'note' => 'Optional, in Markdown: what an AI assistant should know before reading the pages',
+])
+@endif

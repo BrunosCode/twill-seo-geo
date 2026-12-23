@@ -70,6 +70,17 @@ class TwillSettingsSiteDefaults extends ConfigSiteDefaults
         ]));
     }
 
+    public function llms(): array
+    {
+        $settings = $this->settings();
+        $config = parent::llms();
+
+        return [
+            'summary' => $this->text($settings?->input('llms_summary')) ?? $config['summary'],
+            'details' => $this->text($settings?->input('llms_details')) ?? $config['details'],
+        ];
+    }
+
     /** The settings block, read once; null when the app has no such section. */
     protected function settings(): ?Block
     {

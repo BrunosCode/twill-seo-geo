@@ -6,6 +6,7 @@ use A17\Twill\Models\Behaviors\HasMedias;
 use A17\Twill\Models\Behaviors\HasTranslation;
 use A17\Twill\Models\Model;
 use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
+use BrunosCode\TwillSeoGeo\Core\Llms\ProvidesMarkdown;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\ProvidesStructuredData;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
@@ -14,7 +15,7 @@ use Workbench\App\Models\Concerns\HasPublicPage;
 use Workbench\App\Models\Translations\EventTranslation;
 
 /** Demo of a node of the model's own: an Event in a place, online, or both. */
-class Event extends Model implements Linkable, ProvidesSeoData, ProvidesStructuredData
+class Event extends Model implements Linkable, ProvidesMarkdown, ProvidesSeoData, ProvidesStructuredData
 {
     use HasMedias, HasPublicPage, HasSeoMetadata, HasTranslation;
 
@@ -29,6 +30,19 @@ class Event extends Model implements Linkable, ProvidesSeoData, ProvidesStructur
     public $mediasParams = [];
 
     public $metadataFallbacks = ['description' => 'description'];
+
+    /** When and where. */
+    public function toMarkdown(): string
+    {
+        $place = implode(', ', array_filter([$this->venue, $this->street, $this->city, $this->country]));
+
+        return implode("\n", array_filter([
+            $this->starts_at ? '- Starts: '.$this->starts_at->format('Y-m-d H:i') : null,
+            $this->ends_at ? '- Ends: '.$this->ends_at->format('Y-m-d H:i') : null,
+            $place !== '' ? "- Where: {$place}" : null,
+            $this->online_url ? "- Online: <{$this->online_url}>" : null,
+        ]));
+    }
 
     public function structuredData(): array
     {

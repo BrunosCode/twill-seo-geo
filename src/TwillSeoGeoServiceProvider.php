@@ -10,6 +10,9 @@ use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
 use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
+use BrunosCode\TwillSeoGeo\Core\Llms\LlmsController;
+use BrunosCode\TwillSeoGeo\Core\Llms\LlmsSource;
+use BrunosCode\TwillSeoGeo\Core\Llms\ServeMarkdownPages;
 use BrunosCode\TwillSeoGeo\Core\NotFound\NotFoundLog;
 use BrunosCode\TwillSeoGeo\Core\NotFound\RecordNotFound;
 use BrunosCode\TwillSeoGeo\Core\Redirects\Commands\NginxRedirectsCommand;
@@ -25,6 +28,8 @@ use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
 use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataGraph;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
+use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
+use BrunosCode\TwillSeoGeo\Llms\LlmsFeature;
 use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
 use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
 use BrunosCode\TwillSeoGeo\Redirects\Listeners\RedirectChangedUrl;
@@ -65,6 +70,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->bind(StructuredDataGraph::class, fn ($app) => new StructuredDataGraph($app->make(SiteDefaults::class), $app->make(Hreflang::class), config('seo-geo.features.structured_data', [])));
         $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
         $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
+        $this->app->bind(LlmsSource::class, fn ($app) => $app->make(config('seo-geo.features.llms.source', DatabaseLlmsSource::class)));
         $this->app->bind(NotFoundLog::class, fn ($app) => $app->make(config('seo-geo.features.not_found.log', DatabaseNotFoundLog::class)));
         $this->app->bind(RedirectResolver::class, fn ($app) => new RedirectResolver($app->make(RedirectSource::class), new LinkedUrls, $this->redirectLocales()));
     }
@@ -87,6 +93,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->registerPublicRoutes();
         $this->registerSitemap();
         $this->registerRedirects();
+        $this->registerLlms();
         $this->registerNotFound();
         $this->registerSettingsGroup();
         $this->registerAdminRoutes();
@@ -161,6 +168,20 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             true,
             false,
         );
+    }
+
+    protected function registerLlms(): void
+    {
+        if (! $this->app->make(FeatureRegistry::class)->isEnabled('llms')) {
+            return;
+        }
+
+        $this->app->make(Router::class)->get('llms.txt', LlmsController::class)->name(LlmsFeature::ROUTE);
+
+        // Global and before the routing: the app's routes don't know the .md URLs.
+        if (config('seo-geo.features.llms.markdown_pages', true)) {
+            $this->app->make(Kernel::class)->pushMiddleware(ServeMarkdownPages::class);
+        }
     }
 
     protected function registerNotFound(): void

@@ -33,6 +33,7 @@ class WorkbenchServiceProvider extends ServiceProvider
         config()->set('seo-geo.features.structured_data.organization.name', 'Demo');
         config()->set('seo-geo.features.structured_data.organization.logo', '/logo.png');
         config()->set('seo-geo.features.structured_data.search_url', '/search?q={search_term_string}');
+        config()->set('seo-geo.features.llms.summary', 'The demo site of the Twill SEO and GEO package.');
 
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'workbench');
 

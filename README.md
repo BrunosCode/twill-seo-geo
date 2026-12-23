@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log and `robots.txt` with the AI crawlers. Planned: llms.txt, previews and checks in the SEO fields, images, IndexNow, verification codes.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers. Planned: previews and checks in the SEO fields, images, IndexNow, verification codes.
 
 ## Requirements
 
@@ -526,6 +526,76 @@ A global, terminable middleware counts them after the response is sent, so the v
 The checklist flags the paths with at least `hits_to_check` hits. `log` swaps where they are counted (a class implementing `Core\NotFound\NotFoundLog`).
 
 **Security.** The paths and referers come from any visitor. Twill 3 listings render cells as HTML and escape the title only inside the edit link, so the package's listings escape their values themselves (`Twill\Concerns\EscapesListing`): an app that shows these tables in its own listings has to do the same.
+
+## llms.txt
+
+`/llms.txt` ([llmstxt.org](https://llmstxt.org)) is the map of the site for AI assistants: who you are, then the pages worth reading, as Markdown links. The package writes it from the sitemap, and serves every page of the sitemap in Markdown at its URL plus `.md`, so an assistant reads the content without the layout.
+
+```markdown
+# Demo
+
+> Demo makes steel bottles in Milan.
+
+## Pages
+
+- [About us](https://www.example.com/en/about-us.md): Who we are.
+
+## Products
+
+- [Steel bottle](https://www.example.com/en/products/steel-bottle.md): A 750 ml bottle.
+```
+
+| Part | From |
+| --- | --- |
+| title | the site name |
+| summary (`>`), details | **SEO → Settings** (llms.txt summary, llms.txt details, in Markdown), else `summary` / `details` of `seo-geo.features.llms` |
+| sections | one per model, in the order of `seo-geo.models`: `$llmsSection` of the model, else its name in the plural (`Articles`); `$llmsSection = false` leaves it out; `'Optional'` goes last, the section [llmstxt.org](https://llmstxt.org) lets readers skip |
+| links | the published URLs of the sitemap in one locale (`locale`, else `app.locale`): what is unpublished, noindex or left out of the sitemap isn't listed |
+| link text, description | the page name and description of `seoData()` (as in the [structured data](#structured-data)) |
+| link URL | the Markdown version; the page itself with `markdown_pages => false` |
+
+The links are cached (`cache_store`) until a sitemap URL changes: saving, publishing, deleting or restoring a record, or publishing a URL in SEO → Sitemap. The summary is read at every request.
+
+**The Markdown versions.** A global middleware answers `GET` and `HEAD` on a path ending with `.md` before the routing, so the app's routes don't need to know them:
+
+| Request | Answer |
+| --- | --- |
+| `/en/about-us.md`, the page `/en/about-us` (or `/en/about-us/`) is a published sitemap URL | 200 `text/markdown`, `Link: <https://…/en/about-us>; rel="canonical"` so search engines index the page, not the copy |
+| `/index.md` | the home page (`/`) |
+| `/en.md` | the page `/en`, a home per locale |
+| anything else ending with `.md` | the app's own answer (usually 404) |
+
+```markdown
+# About us
+
+> Who we are.
+
+(the body, from the model)
+
+Source: <https://www.example.com/en/about-us>
+```
+
+The title is the page name, the quote its description. The body comes from the model, in the page's locale:
+
+```php
+use BrunosCode\TwillSeoGeo\Core\Llms\Markdown;
+use BrunosCode\TwillSeoGeo\Core\Llms\ProvidesMarkdown;
+
+class Page extends Model implements Linkable, ProvidesMarkdown, ProvidesSeoData
+{
+    public function toMarkdown(): string
+    {
+        // A WYSIWYG field: headings, paragraphs, bold, italic, links, lists, quotes.
+        return Markdown::fromHtml($this->body);
+    }
+}
+```
+
+A model without `ProvidesMarkdown` gets the title and the description only. `Markdown::fromHtml()` keeps the text of the tags it doesn't know and drops scripts and styles; for Twill blocks, join the Markdown of each block (`$this->blocks`), and for richer HTML (tables, images) use a converter such as `league/html-to-markdown`.
+
+The head of an indexable page links its Markdown version (`<link rel="alternate" type="text/markdown">`), only when the page is in the current locale at its own canonical URL, as hreflang does. `markdown_pages => false` turns off the versions, the middleware and the link.
+
+The checklist checks the sitemap, the route, a static `public/llms.txt`, the summary and that the locale has pages, links llms.txt and a page in Markdown, and per model checks `Linkable` (listed) and `ProvidesMarkdown` (body, else `Partial`), showing the model's section. `source` swaps where the links and the Markdown come from (a class implementing `Core\Llms\LlmsSource`).
 
 ## robots.txt
 

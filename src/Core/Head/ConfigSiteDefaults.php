@@ -28,6 +28,14 @@ class ConfigSiteDefaults implements SiteDefaults
         return (array) config('seo-geo.features.structured_data.organization', []);
     }
 
+    public function llms(): array
+    {
+        return [
+            'summary' => $this->text(config('seo-geo.features.llms.summary')),
+            'details' => $this->text(config('seo-geo.features.llms.details')),
+        ];
+    }
+
     protected function configValue(string $name): ?string
     {
         $value = config("seo-geo.features.head.{$name}");

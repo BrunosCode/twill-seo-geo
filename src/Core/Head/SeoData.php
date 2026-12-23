@@ -43,6 +43,8 @@ final class SeoData
          * with: the name and headline of the structured data. Null: the title.
          */
         public readonly ?string $name = null,
+        /** The URL of the page's Markdown version; resolved by SeoContext. */
+        public readonly ?string $markdownUrl = null,
     ) {}
 
     /** A copy with some values changed, by name. */

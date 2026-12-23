@@ -24,4 +24,12 @@ interface SiteDefaults
      * @return array<string, mixed>
      */
     public function organization(): array;
+
+    /**
+     * The text of /llms.txt over the links: summary (one sentence) and
+     * details (Markdown), from seo-geo.features.llms.
+     *
+     * @return array{summary: string|null, details: string|null}
+     */
+    public function llms(): array;
 }
