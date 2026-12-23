@@ -12,6 +12,8 @@ class SitemapWriter
 
     private const XHTML_NS = 'http://www.w3.org/1999/xhtml';
 
+    private const IMAGE_NS = 'http://www.google.com/schemas/sitemap-image/1.1';
+
     /**
      * @param  array<string, string>  $sitemaps  URL of each locale's sitemap, keyed by locale.
      */
@@ -35,6 +37,7 @@ class SitemapWriter
     {
         $xml = $this->start('urlset');
         $xml->writeAttribute('xmlns:xhtml', self::XHTML_NS);
+        $xml->writeAttribute('xmlns:image', self::IMAGE_NS);
 
         foreach ($entries as $entry) {
             $xml->startElement('url');
@@ -49,6 +52,12 @@ class SitemapWriter
                 $xml->writeAttribute('rel', 'alternate');
                 $xml->writeAttribute('hreflang', (string) $hreflang);
                 $xml->writeAttribute('href', $url);
+                $xml->endElement();
+            }
+
+            foreach ($entry->images as $image) {
+                $xml->startElement('image:image');
+                $xml->writeElement('image:loc', $image);
                 $xml->endElement();
             }
 

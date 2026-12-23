@@ -28,7 +28,7 @@ The workbench has demo modules (`workbench/app`) with the SEO fieldset, one per 
 | --- | --- | --- |
 | **Home** (singleton, `/{locale}`) | `CollectionPage` (`$structuredDataType`, not editorial) | an `ItemList` of the latest records, added by `HomeController` with `addStructuredData()` (the checklist doesn't see it) |
 | **Pages** | `WebPage`, `AboutPage`, `ContactPage` (`$structuredDataTypes`) | the type picked per record in the SEO fields: About us is an `AboutPage`, Contacts a `ContactPage` |
-| **Posts** | `BlogPosting` (`$structuredDataType`) | `publish_start_date` as `datePublished`, breadcrumbs set in `seoData()` |
+| **Posts** | `BlogPosting` (`$structuredDataType`) | `publish_start_date` as `datePublished`, breadcrumbs set in `seoData()`; a cover image for the image sitemap and the alt text advice |
 | **Products** | `Product` (`ProvidesStructuredData`) | an `Offer` with price, currency and availability |
 | **Events** | `Event` (`ProvidesStructuredData`) | dates, a `Place` and a `VirtualLocation` |
 | **FAQs** | `FAQPage` (`Schema::faq()`) | translatable questions in a JSON repeater |

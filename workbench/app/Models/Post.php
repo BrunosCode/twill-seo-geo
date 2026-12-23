@@ -31,7 +31,8 @@ class Post extends Model implements Linkable, ProvidesSeoData
 
     public $translationModel = PostTranslation::class;
 
-    public $mediasParams = [];
+    /** The cover: in the image sitemap, with the alt text advice. */
+    public $mediasParams = ['cover' => ['default' => [['name' => 'default', 'ratio' => 16 / 9]]]];
 
     public $structuredDataType = 'BlogPosting';
 

@@ -11,6 +11,7 @@ All notable changes to `twill-seo-geo` will be documented in this file.
 - `/robots.txt`: the project's file in the indexable environments, plus the groups closing the site to the AI crawlers set to `disallow` (training and search kinds, per-crawler overrides), `Disallow: /` and `X-Robots-Tag: noindex` everywhere else.
 - SEO fields of Twill forms (`HasSeoMetadata`, `HandleSeoMetadata`, `SeoFieldset`, `@seoGeoFields`), on the tables of twill-metadata with Twill translations.
 - Preview of the page as a search result and a social card in the SEO accordion, per locale, with advice on lengths (`meta.lengths`), social image, noindex, canonical and duplicates; the checklist lists the titles and descriptions shared by public pages (kept in `sitemap_items` at each sync).
+- Images: the images of each page from its Twill medias and blocks (`$seoImageRoles`, `ProvidesSeoImages`), in the image sitemap and checked for alt text in the SEO accordion and the checklist.
 - Head tags: `<x-seo-geo::head />` with the fallbacks of twill-metadata, site defaults from its Twill settings section, edited in SEO → Settings (`seo-geo-settings` publishes the view), `SetsSeoMetadata` for controllers.
 - Canonical without query string, except the pages after the first and the parameters in `seo-geo.features.canonical.query_parameters`.
 - hreflang: the page in the other locales in the head, from `Linkable::sitemapUrls()`, only on indexable pages whose canonical is their own URL; configurable codes and x-default, shared with the sitemap.

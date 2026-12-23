@@ -5,6 +5,7 @@ namespace BrunosCode\TwillSeoGeo\Sitemap;
 use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapEntry;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
+use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -23,6 +24,7 @@ class DatabaseSitemapSource implements SitemapSource
     {
         $items = SitemapItem::query()->where('published', true)->where('locale', $locale)->orderBy('id')->get();
         $alternates = $this->alternatesOf($items);
+        $images = app(FeatureRegistry::class)->isEnabled('images') && config('seo-geo.features.images.sitemap', true);
 
         foreach ($items as $item) {
             $siblings = $alternates[$item->sitemapable_type.'#'.$item->sitemapable_id] ?? [];
@@ -33,6 +35,7 @@ class DatabaseSitemapSource implements SitemapSource
                 // The page in every locale, itself included, when it has more
                 // than one: hreflang codes and x-default as in the head.
                 alternates: $this->hreflang->links($siblings),
+                images: $images ? array_values(array_filter((array) ($item->images ?? []), 'is_string')) : [],
             );
         }
     }

@@ -6,7 +6,10 @@ use BrunosCode\TwillSeoGeo\Core\Head\Advice;
 use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Core\Head\SeoAdvice;
 use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Core\Images\SeoImage;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Images\RecordImages;
 use BrunosCode\TwillSeoGeo\Sitemap\SeoDuplicates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -48,6 +51,8 @@ class SeoPreview
                 $resolved = $seo->with(title: $title, ogImage: $seo->ogImage ?? $this->site->defaultImage());
                 $notes = $advice->for($resolved, $urls[$locale] ?? null);
 
+                $notes = [...$notes, ...$this->imageAdvice($record)];
+
                 foreach ($duplicates[$locale] ?? [] as $field => $others) {
                     $notes[] = new Advice(Advice::WARNING, 'Same '.$field.' as '.implode(', ', $others).': search engines can\'t tell the pages apart.');
                 }
@@ -68,6 +73,25 @@ class SeoPreview
         }
 
         return $previews;
+    }
+
+    /** @return list<Advice> */
+    private function imageAdvice(Model $record): array
+    {
+        if (! app(FeatureRegistry::class)->isEnabled('images')) {
+            return [];
+        }
+
+        $images = app(RecordImages::class)->of($record);
+        $missing = array_values(array_filter($images, fn (SeoImage $image) => ! $image->hasAlt()));
+
+        return match (true) {
+            $images === [] => [],
+            $missing === [] => [new Advice(Advice::OK, 'Every image has an alt text ('.count($images).').')],
+            default => [new Advice(Advice::WARNING, count($missing).' of '.count($images).' images without alt text ('
+                .implode(', ', array_unique(array_map(fn (SeoImage $image) => (string) $image->source, $missing)))
+                .'): screen readers and search engines read it.')],
+        };
     }
 
     /**

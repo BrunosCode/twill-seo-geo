@@ -3,7 +3,10 @@
 namespace BrunosCode\TwillSeoGeo\Sitemap;
 
 use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
+use BrunosCode\TwillSeoGeo\Core\Images\SeoImage;
 use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\TwillSeoGeo\Images\RecordImages;
 use BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +22,8 @@ use Illuminate\Support\Str;
 class SitemapSync
 {
     private ?bool $hasSeoColumns = null;
+
+    private ?bool $hasImagesColumn = null;
 
     public function sync(Model $record): void
     {
@@ -65,32 +70,40 @@ class SitemapSync
     }
 
     /**
-     * The title and description the page shows in a locale, for the checks
-     * of duplicates; none before the migration that adds their columns.
+     * What the page shows in a locale: title and description for the checks
+     * of duplicates, images for the image sitemap; each only once its
+     * migration has run.
      *
-     * @return array{title?: string|null, description?: string|null}
+     * @return array{title?: string|null, description?: string|null, images?: list<string>|null}
      */
     private function seoValues(Model $record, string $locale): array
     {
         $this->hasSeoColumns ??= Schema::hasColumn('sitemap_items', 'title');
-
-        if (! $this->hasSeoColumns || ! $record instanceof ProvidesSeoData) {
-            return [];
-        }
+        $this->hasImagesColumn ??= Schema::hasColumn('sitemap_items', 'images');
+        $images = $this->hasImagesColumn && app(FeatureRegistry::class)->isEnabled('images') && config('seo-geo.features.images.sitemap', true);
 
         $previous = app()->getLocale();
         app()->setLocale($locale);
 
         try {
-            $seo = $record->seoData();
+            $values = [];
+
+            if ($this->hasSeoColumns && $record instanceof ProvidesSeoData) {
+                $seo = $record->seoData();
+                $values['title'] = $seo->title !== null ? Str::limit($seo->title, 509) : null;
+                $values['description'] = $seo->description;
+            }
+
+            if ($images) {
+                // Google reads up to 1,000 images per URL.
+                $urls = array_map(fn (SeoImage $image) => $image->url, app(RecordImages::class)->of($record));
+                $values['images'] = $urls !== [] ? array_slice($urls, 0, 1000) : null;
+            }
+
+            return $values;
         } finally {
             app()->setLocale($previous);
         }
-
-        return [
-            'title' => $seo->title !== null ? Str::limit($seo->title, 509) : null,
-            'description' => $seo->description,
-        ];
     }
 
     private function isGone(Model $record): bool

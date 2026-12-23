@@ -5,6 +5,7 @@ use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
 use BrunosCode\TwillSeoGeo\Core\Hreflang\HreflangFeature;
 use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
 use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataFeature;
+use BrunosCode\TwillSeoGeo\Images\ImagesFeature;
 use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
 use BrunosCode\TwillSeoGeo\Llms\LlmsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
@@ -163,6 +164,18 @@ return [
             'search_url' => null,
             // Links in the checklist, over the Rich Results Test and the
             // Schema Markup Validator of the home page.
+            'links' => [],
+        ],
+
+        // The images of the pages: the alt text advice and the image sitemap.
+        // A model's images are its Twill medias and those of its blocks,
+        // without og_image; $seoImageRoles keeps some roles, ProvidesSeoImages
+        // lists them by hand.
+        'images' => [
+            'enabled' => true,
+            'class' => ImagesFeature::class,
+            // <image:image> in the sitemap, kept at each sync.
+            'sitemap' => true,
             'links' => [],
         ],
 

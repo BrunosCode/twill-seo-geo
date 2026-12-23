@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers. Planned: images, IndexNow, verification codes.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers, images (alt text, image sitemap). Planned: IndexNow, verification codes.
 
 ## Requirements
 
@@ -298,6 +298,35 @@ The JSON is escaped for the `<script>` (`JSON_HEX_TAG`): a title can't close it.
 The checklist checks the organization's name and logo (settings or config) and the search URL, links the Rich Results Test and the Schema Markup Validator of the home page, and per model checks `ProvidesSeoData` and whether the model says what it is (`$structuredDataType` or `ProvidesStructuredData`, else `Partial`). Under it, the model's types: the page node (`WebPage`, or `$structuredDataType`; `WebPage + BlogPosting` for an editorial type), then the `@type`s of its own nodes, read from its first record ("its own nodes (none on its first record)" when it has none, or no record). Nodes a controller adds with `addStructuredData()` aren't seen. Validate a few real pages with the two tools: the package can't know if a `Product` misses its price.
 
 FAQ rich results are shown by Google only for some authoritative sites; the `FAQPage` stays useful to AI engines.
+
+## Images
+
+The images of a page, for the image sitemap and the alt text advice:
+
+| The model | Its images |
+| --- | --- |
+| uses Twill's `HasMedias` | every media attached to it and to its blocks, one per media and role (the first crop), without `og_image` (the social image isn't on the page); with `translated_form_fields`, those of the current locale |
+| sets `$seoImageRoles = ['cover', 'gallery']` | only those roles of the model; its blocks still count |
+| implements `ProvidesSeoImages` | what `seoImages()` returns: `new SeoImage($url, $alt)`, in the current locale |
+
+```php
+use BrunosCode\TwillSeoGeo\Core\Images\ProvidesSeoImages;
+use BrunosCode\TwillSeoGeo\Core\Images\SeoImage;
+
+class Product extends Model implements ProvidesSeoImages
+{
+    public function seoImages(): array
+    {
+        return $this->photos->map(fn ($photo) => new SeoImage($photo->url, $photo->caption))->all();
+    }
+}
+```
+
+**Alt text.** The alt text is the one Twill uses: the field's metadata, else the media's (media library). The SEO accordion warns of the page's images without one (`1 of 3 images without alt text (gallery)`), and the checklist lists the medias in use without one, anywhere in the site, `og_image` aside.
+
+**Image sitemap.** The sync of the sitemap keeps the images of each URL in `sitemap_items.images`, and each `<url>` lists them (`<image:image><image:loc>`, up to 1,000, as Google reads). `sitemap => false` leaves them out. After installing, run `php artisan seo-geo:sitemap:sync` to fill them; an image changed without saving its record shows at the next sync.
+
+The checklist checks the alt texts and the column, and per model `HasMedias` or `ProvidesSeoImages`, showing where its images come from.
 
 ## Sitemap
 

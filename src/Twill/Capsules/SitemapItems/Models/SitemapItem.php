@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_modified_at
  * @property string|null $title
  * @property string|null $description
+ * @property list<string>|null $images
  */
 class SitemapItem extends Model
 {
@@ -28,11 +29,12 @@ class SitemapItem extends Model
 
     protected $table = 'sitemap_items';
 
-    protected $fillable = ['published', 'sitemapable_type', 'sitemapable_id', 'locale', 'url', 'last_modified_at', 'title', 'description'];
+    protected $fillable = ['published', 'sitemapable_type', 'sitemapable_id', 'locale', 'url', 'last_modified_at', 'title', 'description', 'images'];
 
     protected $casts = [
         'published' => 'boolean',
         'last_modified_at' => 'datetime',
+        'images' => 'array',
     ];
 
     /** llms.txt lists the sitemap URLs: its cache goes with any change. */
