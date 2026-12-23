@@ -218,7 +218,7 @@ x-default is left out when the page has no URL in its locale. The checklist chec
 | --- | --- | --- | --- |
 | `Organization` (or its type) | `{app.url}/#organization` | the site has a name | the organization (below): name, else the site name; legal name, logo, contacts, VAT ID, address, opening hours, profiles |
 | `WebSite` | `{app.url}/#website` | always | the site name; a `SearchAction` when `search_url` is set |
-| `WebPage` (or the page's type) | `{canonical}#webpage` | always | title, description, image, locale (its hreflang code), `datePublished`, `dateModified`, `breadcrumb` |
+| `WebPage` (or the page's type) | `{canonical}#webpage` | always | the page name, description, image, locale (its hreflang code), `datePublished`, `dateModified`, `breadcrumb` |
 | `Article`, `BlogPosting`, `NewsArticle` | `{canonical}#article` | the page's type is one of them; the page node stays `WebPage` | headline (the page name), image, dates (modified falls back to published), organization as author and publisher |
 | `BreadcrumbList` | `{canonical}#breadcrumb` | the page sets `breadcrumbs` | name and URL of each step, home first |
 | the page's own nodes | as they set them | the subject implements `ProvidesStructuredData`, or the controller calls `addStructuredData()` | `Product`, `Event`, `FAQPage` (`Schema::faq()`)... |
