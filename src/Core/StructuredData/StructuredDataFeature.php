@@ -30,8 +30,8 @@ class StructuredDataFeature extends BaseFeature
             Check::that('The organization has a logo', ! empty($organization['logo']), 'Set the organization logo in SEO → Settings (or organization.logo): Google shows it next to the results.'),
             Check::that(
                 'The metadata table keeps the page type of the records',
-                ! $this->anyModelPicksItsType() || (Schema::hasTable('metadata') && Schema::hasColumn('metadata', 'schema_type')),
-                'A model has $structuredDataTypes: run the migrations (metadata.schema_type).',
+                ! $this->anyModelPicksItsType() || (Schema::hasTable('seo_metadata') && Schema::hasColumn('seo_metadata', 'schema_type')),
+                'A model has $structuredDataTypes: run the migrations (seo_metadata.schema_type).',
             ),
             Check::that(
                 'The site search is described',

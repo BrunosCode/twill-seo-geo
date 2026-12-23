@@ -56,9 +56,11 @@ Set `legacy-twill-navigation` to `false` if your app builds its navigation with 
 
 ## SEO fields
 
-Title, description, noindex/nofollow, canonical, Open Graph and Twitter card for each model, edited in its Twill form. The tables and the field names are those of [twill-metadata](https://github.com/cwsdigital/twill-metadata): an app moving from it keeps its data and its forms. The translated fields are Twill translations (`metadata_translations`), active in the same languages as the model.
+Title, description, noindex/nofollow, canonical, Open Graph and Twitter card for each model, edited in its Twill form. The tables are `seo_metadata` and `seo_metadata_translations`, with the columns and the field names of [twill-metadata](https://github.com/cwsdigital/twill-metadata) plus `schema_type`: an app moving from it keeps its data and its forms. The translated fields are Twill translations (`seo_metadata_translations`), active in the same languages as the model.
 
-The package migration creates `metadata` and `metadata_translations` only when they don't exist yet.
+**Coming from twill-metadata.** The package migration renames twill-metadata's `metadata` and `metadata_translations` to `seo_metadata` and `seo_metadata_translations`, rows included, and adds `schema_type`; without them, it creates the tables empty. Rolling it back gives the tables their old names.
+
+> **Risk: twill-metadata stops working after the migration.** It reads `metadata`, which no longer exists. Replace its traits with the package's and remove it (`composer remove cwsdigital/twill-metadata`) in the same deploy as the migration: running the two packages side by side is not supported. Take a backup of the two tables first.
 
 ```php
 // The model
@@ -87,7 +89,7 @@ class PageRepository extends ModuleRepository
 
 ### HandleSeoMetadata and HandleTranslations
 
-`HandleSeoMetadata` does not include `HandleTranslations`: the repository lists it, as it already does, only if the model is translatable. A model without translations works too: the SEO fields are translated in `metadata_translations` either way.
+`HandleSeoMetadata` does not include `HandleTranslations`: the repository lists it, as it already does, only if the model is translatable. A model without translations works too: the SEO fields are translated in `seo_metadata_translations` either way.
 
 The SEO form hook must run after Twill's `getFormFieldsHandleTranslations`, which rebuilds the translated form fields and would drop the SEO ones. Twill runs the hooks in `class_uses_recursive()` order, which lists nested traits after the class's own: the hook lives in a trait nested in `HandleSeoMetadata`, so it runs after a `HandleTranslations` listed in the same class, before or after `HandleSeoMetadata` (Pint sorts traits alphabetically).
 
@@ -301,7 +303,7 @@ class Post extends Model implements Linkable, ProvidesSeoData, ProvidesStructure
 | a page plus other things (a product and its FAQs) | `ProvidesStructuredData` returning several nodes | the page type + each node | `WebPage + Product + FAQPage` |
 | a page plus nodes from the controller (lists, related items) | `addStructuredData()` in the controller | the page type + the nodes | not seen |
 
-The four can be combined. With `$structuredDataTypes`, the SEO fields get a **Page type** select (`SeoFieldset::make($model)`, `@seoGeoFields`) whose choice is kept in `metadata.schema_type` (a nullable column the package's migration adds to twill-metadata's table, which ignores it). An empty choice, or a type no longer in the list, gives the default: `$structuredDataType`, else the first of the list. The types may include the editorial ones (`['BlogPosting', 'NewsArticle']`): the picked one gets its article node. The checklist checks the column when a model offers a choice.
+The four can be combined. With `$structuredDataTypes`, the SEO fields get a **Page type** select (`SeoFieldset::make($model)`, `@seoGeoFields`) whose choice is kept in `seo_metadata.schema_type` (a nullable column). An empty choice, or a type no longer in the list, gives the default: `$structuredDataType`, else the first of the list. The types may include the editorial ones (`['BlogPosting', 'NewsArticle']`): the picked one gets its article node. The checklist checks the column when a model offers a choice.
 
 **Publication dates.** On pages with `og:type` `article` the dates also go in `article:published_time` and `article:modified_time`. AI engines weigh fresh content: keep `updated_at` meaningful (a save that changes nothing still moves it).
 

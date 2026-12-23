@@ -25,23 +25,33 @@ beforeEach(function () {
 });
 
 it('creates the tables with the schema of twill-metadata, plus the page type', function () {
-    expect(Schema::getColumnListing('metadata'))->toEqualCanonicalizing([
+    expect(Schema::getColumnListing('seo_metadata'))->toEqualCanonicalizing([
         'id', 'og_type', 'og_image', 'card_type', 'noindex', 'nofollow',
         'meta_describable_id', 'meta_describable_type', 'created_at', 'updated_at', 'deleted_at',
         'schema_type',
-    ])->and(Schema::getColumnListing('metadata_translations'))->toEqualCanonicalizing([
+    ])->and(Schema::getColumnListing('seo_metadata_translations'))->toEqualCanonicalizing([
         'id', 'metadata_id', 'deleted_at', 'created_at', 'updated_at', 'locale', 'active',
         'title', 'description', 'og_title', 'og_description', 'canonical_url',
     ]);
 });
 
-it('leaves the tables of twill-metadata alone when they exist', function () {
-    DB::table('metadata')->insert(['meta_describable_id' => 1, 'meta_describable_type' => 'App\Models\Page']);
-    DB::table('migrations')->where('migration', 'like', '%create_metadata_tables')->delete();
+it('takes over the tables of twill-metadata with their rows', function () {
+    $migration = require __DIR__.'/../database/migrations/2026_12_21_000001_create_seo_metadata_tables.php';
+    $migration->down(); // the tables as twill-metadata leaves them, but for schema_type
 
-    migrateSeoGeo();
+    expect(Schema::hasTable('seo_metadata'))->toBeFalse()
+        ->and(Schema::hasTable('metadata'))->toBeTrue();
 
-    expect(DB::table('metadata')->count())->toBe(1);
+    $id = DB::table('metadata')->insertGetId(['meta_describable_id' => 1, 'meta_describable_type' => 'App\Models\Page']);
+    DB::table('metadata_translations')->insert(['metadata_id' => $id, 'locale' => 'en', 'active' => true, 'title' => 'Old title']);
+
+    $migration->up();
+
+    expect(Schema::hasTable('metadata'))->toBeFalse()
+        ->and(Schema::hasTable('metadata_translations'))->toBeFalse()
+        ->and(DB::table('seo_metadata')->count())->toBe(1)
+        ->and(DB::table('seo_metadata_translations')->value('title'))->toBe('Old title')
+        ->and(Schema::hasColumn('seo_metadata', 'schema_type'))->toBeTrue();
 });
 
 it('saves the translated SEO fields as Twill translations', function () {
@@ -109,13 +119,13 @@ it('loads an empty SEO form without creating metadata', function () {
 });
 
 it('reads the rows twill-metadata wrote', function () {
-    $id = DB::table('metadata')->insertGetId([
+    $id = DB::table('seo_metadata')->insertGetId([
         'card_type' => 'summary_large_image',
         'noindex' => true,
         'meta_describable_id' => $this->article->id,
         'meta_describable_type' => Article::class,
     ]);
-    DB::table('metadata_translations')->insert([
+    DB::table('seo_metadata_translations')->insert([
         ['metadata_id' => $id, 'locale' => 'en', 'active' => true, 'title' => 'Old title'],
         ['metadata_id' => $id, 'locale' => 'it', 'active' => true, 'title' => 'Vecchio titolo'],
     ]);

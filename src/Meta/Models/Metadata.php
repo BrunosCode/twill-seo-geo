@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * The SEO fields of a model, in the tables of twill-metadata: the translated
- * fields live in metadata_translations, handled like any Twill translation.
+ * The SEO fields of a model, in the tables of twill-metadata with a seo_
+ * prefix: the translated fields live in seo_metadata_translations, handled
+ * like any Twill translation.
  *
  * @property bool $noindex
  * @property bool $nofollow
@@ -22,7 +23,7 @@ class Metadata extends Model
 {
     use HasTranslation;
 
-    protected $table = 'metadata';
+    protected $table = 'seo_metadata';
 
     public $translationModel = MetadataTranslation::class;
 

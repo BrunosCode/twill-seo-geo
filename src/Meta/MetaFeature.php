@@ -29,18 +29,18 @@ class MetaFeature extends BaseFeature
 
     public function checks(): array
     {
-        $missingColumns = Schema::hasTable('metadata_translations')
-            ? array_diff((new Metadata)->getTranslatedAttributes(), Schema::getColumnListing('metadata_translations'))
+        $missingColumns = Schema::hasTable('seo_metadata_translations')
+            ? array_diff((new Metadata)->getTranslatedAttributes(), Schema::getColumnListing('seo_metadata_translations'))
             : [];
 
         $checks = [
             Check::that(
                 'The metadata tables exist',
-                Schema::hasTable('metadata') && Schema::hasTable('metadata_translations'),
+                Schema::hasTable('seo_metadata') && Schema::hasTable('seo_metadata_translations'),
                 'Run the migrations.',
             ),
             Check::that(
-                'metadata_translations has every translated field',
+                'seo_metadata_translations has every translated field',
                 $missingColumns === [],
                 'Missing columns: '.implode(', ', $missingColumns).'.',
             ),

@@ -15,7 +15,7 @@ use A17\Twill\Models\Model;
  */
 class MetadataTranslation extends Model
 {
-    protected $table = 'metadata_translations';
+    protected $table = 'seo_metadata_translations';
 
     protected $baseModuleModel = Metadata::class;
 }
