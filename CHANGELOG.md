@@ -2,7 +2,7 @@
 
 All notable changes to `twill-seo-geo` will be documented in this file.
 
-## Unreleased
+## 0.1.0 - 2026-12-23
 
 - SEO checklist in the admin (SEO → Checklist): the features in `seo-geo.features` with their checks and links to their public files (found, or from each feature's `links`), and which per-model features the models in `seo-geo.models` implement.
 - Redirects on a `redirects` table (SEO → Redirects), to a record (its current URL, per locale, with an optional fallback path when it has none) or to a fixed path or URL: exact match, every locale, query string kept; global middleware with cache or nginx rules (`seo-geo:redirects:nginx`); a 301 to the record when one of its public URLs changes, without chains or redirects hiding a page; per record in a read-only browser of the SEO accordion; checks for duplicates, chains and loops.
