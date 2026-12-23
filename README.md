@@ -2,7 +2,7 @@
 
 SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers, images (alt text, image sitemap). Planned: IndexNow, verification codes.
+> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, images (alt text, image sitemap), the 404 log, `llms.txt` with the pages in Markdown, and `robots.txt` with the AI crawlers. Planned: IndexNow, verification codes.
 
 ## Requirements
 
