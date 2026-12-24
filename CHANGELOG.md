@@ -2,6 +2,10 @@
 
 All notable changes to `twill-seo-geo` will be documented in this file.
 
+## Unreleased
+
+- Records with empty SEO fields: `ListsSeoGaps` adds an SEO column and an "SEO incomplete" quick filter to a Twill listing; the checklist counts them per model. The fields are those of `seo-geo.features.meta.required`.
+
 ## 0.1.0 - 2026-12-23
 
 - SEO checklist in the admin (SEO → Checklist): the features in `seo-geo.features` with their checks and links to their public files (found, or from each feature's `links`), and which per-model features the models in `seo-geo.models` implement.

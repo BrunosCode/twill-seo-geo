@@ -57,14 +57,19 @@ return [
                 ['value' => 'app', 'label' => 'App'],
                 ['value' => 'player', 'label' => 'Player'],
             ],
-            // Crops of the og_image media role, added to the $mediasParams of
-            // every model with HasSeoMetadata (a model can define its own).
             // The lengths the SEO accordion advises, in characters: [min, max].
             // Search engines cut by width, about 60 and 160 characters.
             'lengths' => [
                 'title' => [30, 60],
                 'description' => [70, 160],
             ],
+            // The SEO fields an editor should fill in every record, per locale:
+            // the listing column and quick filter of ListsSeoGaps and the
+            // checklist count them. Among title, description, og_title,
+            // og_description, canonical_url, og_image. Empty: none.
+            'required' => ['title', 'description'],
+            // Crops of the og_image media role, added to the $mediasParams of
+            // every model with HasSeoMetadata (a model can define its own).
             'og_image_crops' => [
                 'default' => [
                     [

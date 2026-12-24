@@ -7,10 +7,13 @@ use A17\Twill\Models\Contracts\TwillModelContract;
 use A17\Twill\Services\Forms\Fields\Input;
 use A17\Twill\Services\Forms\Form;
 use A17\Twill\Services\Forms\InlineRepeater;
+use BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours\ListsSeoGaps;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 
 class FaqController extends ModuleController
 {
+    use ListsSeoGaps;
+
     protected $moduleName = 'faqs';
 
     protected function setUpController(): void

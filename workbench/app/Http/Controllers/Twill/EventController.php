@@ -7,10 +7,13 @@ use A17\Twill\Models\Contracts\TwillModelContract;
 use A17\Twill\Services\Forms\Fields\DatePicker;
 use A17\Twill\Services\Forms\Fields\Input;
 use A17\Twill\Services\Forms\Form;
+use BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours\ListsSeoGaps;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 
 class EventController extends ModuleController
 {
+    use ListsSeoGaps;
+
     protected $moduleName = 'events';
 
     protected function setUpController(): void

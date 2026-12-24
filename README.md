@@ -87,6 +87,33 @@ class PageRepository extends ModuleRepository
 }
 ```
 
+### Records with empty SEO fields
+
+To find the records an editor still has to fill, add `ListsSeoGaps` to the Twill controller of the model:
+
+```php
+use A17\Twill\Http\Controllers\Admin\ModuleController;
+use BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours\ListsSeoGaps;
+
+class PageController extends ModuleController
+{
+    use ListsSeoGaps;
+}
+```
+
+The listing gets:
+
+| Part | What it shows |
+| --- | --- |
+| **SEO** column (optional, from the column toggle) | the empty fields of each record per locale (`it: title, description`), or `Complete` |
+| **SEO incomplete** quick filter | the records with at least one empty field, with their count |
+
+The fields are those of `seo-geo.features.meta.required`, `['title', 'description']` by default, among `title`, `description`, `og_title`, `og_description`, `canonical_url` and `og_image`; an empty list turns the column and the filter off. A field counts as empty when the editor didn't write it, even if a fallback fills the page (the title falls back to the record's title). A translated record is checked in the locales it is active in, any other record in `app.locale`.
+
+A controller that defines `getIndexTableColumns()` or `quickFilters()` itself adds them there: `$columns->add($this->seoGapsColumn())`, `$filters->add($this->seoGapsQuickFilter())`.
+
+The checklist shows, under the meta tags of each model in `seo-geo.models`, how many published records have empty fields, with or without the trait.
+
 ### HandleSeoMetadata and HandleTranslations
 
 `HandleSeoMetadata` does not include `HandleTranslations`: the repository lists it, as it already does, only if the model is translatable. A model without translations works too: the SEO fields are translated in `seo_metadata_translations` either way.

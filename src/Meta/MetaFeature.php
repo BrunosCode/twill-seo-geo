@@ -115,6 +115,29 @@ class MetaFeature extends BaseFeature
     }
 
     /**
+     * How many published records have empty SEO fields (`required`); the
+     * listing of a controller with ListsSeoGaps shows which.
+     */
+    public function modelSummary(string $model): ?string
+    {
+        $gaps = app(SeoGaps::class);
+
+        if ($gaps->fields() === []
+            || ! in_array(HasSeoMetadata::class, class_uses_recursive($model), true)
+            || ! Schema::hasTable('seo_metadata_translations')
+            || ! Schema::hasTable((new $model)->getTable())) {
+            return null;
+        }
+
+        [$incomplete, $total] = $gaps->count($model);
+        $fields = implode(', ', array_map(fn (string $field) => SeoGaps::FIELDS[$field], $gaps->fields()));
+
+        return $incomplete === 0
+            ? 'SEO fields ('.$fields.') filled in every published record'
+            : $incomplete.' of '.$total.' published records with empty SEO fields ('.$fields.')';
+    }
+
+    /**
      * Twill runs the repository hooks in class_uses_recursive() order. The SEO
      * hooks are nested in HandleSeoMetadata, so they come after the traits the
      * same class lists, but not after those of a child class or another trait.

@@ -8,11 +8,14 @@ use A17\Twill\Services\Forms\Fields\Input;
 use A17\Twill\Services\Forms\Fields\Select;
 use A17\Twill\Services\Forms\Form;
 use A17\Twill\Services\Forms\Options;
+use BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours\ListsSeoGaps;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 use Workbench\App\Models\Product;
 
 class ProductController extends ModuleController
 {
+    use ListsSeoGaps;
+
     protected $moduleName = 'products';
 
     protected function setUpController(): void

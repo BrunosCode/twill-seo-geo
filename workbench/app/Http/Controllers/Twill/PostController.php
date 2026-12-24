@@ -8,10 +8,13 @@ use A17\Twill\Services\Forms\Fields\DatePicker;
 use A17\Twill\Services\Forms\Fields\Input;
 use A17\Twill\Services\Forms\Fields\Medias;
 use A17\Twill\Services\Forms\Form;
+use BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours\ListsSeoGaps;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 
 class PostController extends ModuleController
 {
+    use ListsSeoGaps;
+
     protected $moduleName = 'posts';
 
     protected function setUpController(): void
