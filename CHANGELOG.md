@@ -2,6 +2,24 @@
 
 All notable changes to `twill-seo-geo` will be documented in this file.
 
+## v0.2.0 — SEO gaps in the listings - 2026-12-29
+
+### Added
+
+- **Twill listings show the records with empty SEO fields.** `ListsSeoGaps` in a Twill controller adds an SEO column, with the empty fields per locale, and an "SEO incomplete" quick filter. The checklist counts the records per model, with or without the trait. The fields are those of `seo-geo.features.meta.required`, title and description by default; a config published with 0.1.0 needs no change.
+- **Laravel Boost skill `twill-seo-geo-development`.** It tells an AI agent how to add a model to the SEO features, the rules to follow and the commands to run. Install it with `php artisan boost:install`.
+
+### Fixed
+
+- **`twill-seo-geo:install` publishes the view of SEO → Settings.** It looked for a tag that does not exist and published nothing, without an error. If SEO → Settings is missing in your admin, run `php artisan vendor:publish --tag=seo-geo-settings`.
+
+### Changed
+
+- The README has a quick start, the supported versions and screenshots. The sitemap example read the slug from the translation, where Twill does not keep it: use `$this->getSlug($locale)`.
+- The tests run in CI on Laravel 11, 12 and 13 with PHP 8.2 to 8.5, on the lowest and the stable dependencies.
+
+**Full Changelog**: https://github.com/BrunosCode/twill-seo-geo/compare/v0.1.0...v0.2.0
+
 ## 0.1.0 - 2026-12-23
 
 - SEO checklist in the admin (SEO → Checklist): the features in `seo-geo.features` with their checks and links to their public files (found, or from each feature's `links`), and which per-model features the models in `seo-geo.models` implement.
