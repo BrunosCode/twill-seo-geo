@@ -1,15 +1,15 @@
 {
     "name": "brunoscode/twill-seo-geo",
-    "description": "SEO and GEO for Twill 3: meta and Open Graph fields, canonical, robots.txt, sitemaps, structured data, hreflang and llms.txt, with an admin checklist of what each model implements.",
+    "description": "SEO and GEO for Twill 3: SEO fields, head tags, sitemap, redirects, structured data, robots.txt and llms.txt, with an admin checklist of what each model implements.",
     "keywords": [
-        "TwillSeoGeo",
+        "BrunosCode",
         "laravel",
         "twill",
         "seo",
         "geo",
         "twill-seo-geo"
     ],
-    "homepage": "https://github.com/brunoscode/twill-seo-geo",
+    "homepage": "https://github.com/BrunosCode/twill-seo-geo",
     "license": "MIT",
     "authors": [
         {

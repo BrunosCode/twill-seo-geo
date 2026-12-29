@@ -1,25 +1,191 @@
 # Twill SEO GEO
 
-SEO and GEO for Twill 3, in one package: the admin gets a checklist of which features are active and which models implement them.
+> SEO and GEO for Twill 3: SEO fields, head tags, sitemap, redirects, structured data, robots.txt and llms.txt, with an admin checklist of what each model implements.
 
-> Work in progress. Available today: the SEO checklist, the SEO fields of Twill forms with preview and advice, the head tags, the canonical, hreflang, structured data, the sitemap, redirects, images (alt text, image sitemap), the 404 log, `llms.txt` with the pages in Markdown, `robots.txt` with the AI crawlers, IndexNow and the verification codes of the webmaster tools.
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/brunoscode/twill-seo-geo.svg?style=flat-square)](https://packagist.org/packages/brunoscode/twill-seo-geo)
+[![Total Downloads](https://img.shields.io/packagist/dt/brunoscode/twill-seo-geo.svg?style=flat-square)](https://packagist.org/packages/brunoscode/twill-seo-geo)
+[![License](https://img.shields.io/packagist/l/brunoscode/twill-seo-geo.svg?style=flat-square)](LICENSE.md)
+
+> [!WARNING]
+> The package is `0.x`: the API can change between minor versions. Read the [changelog](CHANGELOG.md) before you update.
+
+In a Twill site the SEO work is spread out: a metadata package for the form fields, another for the sitemap, a redirects module copied from the last project, a `robots.txt` that staging shares with production. Nothing says which models are covered, so a new module goes live without a canonical or outside the sitemap and nobody notices.
+
+This package keeps the parts together and reads them all from the same records. A model says which public URLs it has; the sitemap, hreflang, redirects, IndexNow and `llms.txt` follow from there. **SEO → Checklist** in the admin shows what each model still misses.
+
+```
+                      Twill record
+          ┌────────────────┴────────────────┐
+     seoData()                        sitemapUrls()
+          │                                 │
+  title, description,          sitemap.xml, hreflang,
+  Open Graph, JSON-LD          301 when a URL changes,
+                               llms.txt, IndexNow
+```
+
+![The models table of the SEO checklist](art/models.png)
+
+## Table of Contents
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [SEO Checklist](#seo-checklist)
+- [SEO Fields](#seo-fields)
+- [Head Tags](#head-tags)
+- [Canonical](#canonical)
+- [hreflang](#hreflang)
+- [Structured Data](#structured-data)
+- [Images](#images)
+- [Sitemap](#sitemap)
+- [IndexNow](#indexnow)
+- [Redirects](#redirects)
+- [404 Log](#404-log)
+- [llms.txt](#llmstxt)
+- [robots.txt](#robotstxt)
+- [Writing Your Own Feature](#writing-your-own-feature)
+- [Laravel Boost](#laravel-boost)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Changelog](#changelog)
+- [Credits](#credits)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Requirements
 
-- PHP 8.2+
-- Laravel 11, 12 or 13
-- Twill 3.x
+| Laravel | PHP | Twill |
+|---------|-----|-------|
+| 13.x | 8.3+ | 3.6+ |
+| 12.x | 8.2+ | 3.5.3+ |
+| 11.x | 8.2+ | 3.3+ |
 
 ## Installation
+
+> [!WARNING]
+> The migrations take over tables your project may already have. `metadata` and `metadata_translations` of [twill-metadata](https://github.com/cwsdigital/twill-metadata) are renamed, and that package stops working: see [SEO Fields](#seo-fields). An existing `redirects` table gets new columns: see [Redirects](#redirects). Back them up first.
 
 ```bash
 composer require brunoscode/twill-seo-geo
 php artisan twill-seo-geo:install
+php artisan migrate
 ```
 
-The install command publishes `config/seo-geo.php`.
+The install command publishes `config/seo-geo.php` and the view of **SEO → Settings** (`resources/views/twill/settings/seo/metadata.blade.php`). The migrations run from the package, without publishing them.
 
-## SEO checklist
+Then check `robots.txt`: delete `public/robots.txt`, which the web server would serve before the package's, and write the production one in `resources/robots/production.txt`. See [robots.txt](#robotstxt).
+
+## Quick Start
+
+Starting from a `pages` module with translations, slugs and medias. The model gets the SEO fields and says where its pages are:
+
+```php
+namespace App\Models;
+
+use A17\Twill\Models\Behaviors\HasMedias;
+use A17\Twill\Models\Behaviors\HasSlug;
+use A17\Twill\Models\Behaviors\HasTranslation;
+use A17\Twill\Models\Model;
+use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
+use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
+use DateTimeInterface;
+
+class Page extends Model implements Linkable, ProvidesSeoData
+{
+    use HasMedias, HasSeoMetadata, HasSlug, HasTranslation;
+
+    protected $fillable = ['published', 'title'];
+
+    public $translatedAttributes = ['title', 'active'];
+
+    public $slugAttributes = ['title'];
+
+    public $mediasParams = [];
+
+    public function sitemapUrls(): array
+    {
+        if (! $this->published || $this->metadata?->noindex) {
+            return [];
+        }
+
+        return $this->translations->where('active', true)
+            ->mapWithKeys(fn ($t) => [$t->locale => url("/{$t->locale}/pages/".$this->getSlug($t->locale))])
+            ->all();
+    }
+
+    public function sitemapLastModified(): ?DateTimeInterface
+    {
+        return $this->updated_at;
+    }
+}
+```
+
+The repository saves the fields and keeps the sitemap in sync:
+
+```php
+namespace App\Repositories;
+
+use A17\Twill\Repositories\Behaviors\HandleMedias;
+use A17\Twill\Repositories\Behaviors\HandleSlugs;
+use A17\Twill\Repositories\Behaviors\HandleTranslations;
+use A17\Twill\Repositories\ModuleRepository;
+use App\Models\Page;
+use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\HandleSeoMetadata;
+use BrunosCode\TwillSeoGeo\Sitemap\Repositories\Behaviours\HandleSitemap;
+
+class PageRepository extends ModuleRepository
+{
+    use HandleMedias, HandleSeoMetadata, HandleSitemap, HandleSlugs, HandleTranslations;
+
+    public function __construct(Page $model)
+    {
+        $this->model = $model;
+    }
+}
+```
+
+The Twill controller adds the SEO accordion to the form:
+
+```php
+use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
+
+public function getForm(TwillModelContract $model): Form
+{
+    return parent::getForm($model)->addFieldset(SeoFieldset::make($model));
+}
+```
+
+The front-end controller names the page, and the layout prints its tags:
+
+```php
+use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
+
+app(SeoContext::class)->for($page);
+```
+
+```blade
+<head>
+    <x-seo-geo::head />
+</head>
+```
+
+List the model in the config, then fill the sitemap with the records already there:
+
+```php
+// config/seo-geo.php
+'models' => [
+    App\Models\Page::class,
+],
+```
+
+```bash
+php artisan seo-geo:sitemap:sync
+```
+
+Open **SEO → Checklist**: it says what is still missing.
+
+## SEO Checklist
 
 The admin page **SEO → Checklist** (`/admin/seo/status`) runs the checks of every feature listed in `config/seo-geo.php`:
 
@@ -33,6 +199,8 @@ The admin page **SEO → Checklist** (`/admin/seo/status`) runs the checks of ev
     App\Models\Product::class,
 ],
 ```
+
+![The features in the SEO checklist](art/checklist.png)
 
 **Links to the files.** An enabled feature links its public files, to open them from the checklist:
 
@@ -54,7 +222,7 @@ Every feature takes `links`, also the ones without files of their own.
 
 Set `legacy-twill-navigation` to `false` if your app builds its navigation with `TwillNavigation`: the page stays at the route `twill.seo.status.index` (your admin route prefix).
 
-## SEO fields
+## SEO Fields
 
 Title, description, noindex/nofollow, canonical, Open Graph and Twitter card for each model, edited in its Twill form. The tables are `seo_metadata` and `seo_metadata_translations`, with the columns and the field names of [twill-metadata](https://github.com/cwsdigital/twill-metadata) plus `schema_type`: an app moving from it keeps its data and its forms. The translated fields are Twill translations (`seo_metadata_translations`), active in the same languages as the model.
 
@@ -87,7 +255,7 @@ class PageRepository extends ModuleRepository
 }
 ```
 
-### Records with empty SEO fields
+### Records with Empty SEO Fields
 
 To find the records an editor still has to fill, add `ListsSeoGaps` to the Twill controller of the model:
 
@@ -142,6 +310,8 @@ The model is optional: with it, a model with `$structuredDataTypes` gets the pag
 
 The options of the Open Graph type and card type selects and the og_image crops are in `seo-geo.features.meta`. The checklist checks the tables and, for each model in `seo-geo.models`, the model and repository traits and the og_image role.
 
+![The preview and the advice in the SEO accordion](art/seo-fields.png)
+
 **Preview and advice.** The accordion opens with the page as saved, in each locale it is published in: as a search result (address, title, description, cut where search engines cut them) and as a social card (image, site, social title and description), then the advice:
 
 | Advice | When |
@@ -157,7 +327,7 @@ The values are those of `seoData()` with the fallbacks (title plus site name, si
 
 **Duplicates.** The sync of the sitemap keeps the title and description of each URL in `sitemap_items`, so finding pages that share them is one query: the advice of a record, and the checklist (`No two pages with the same title / description`, the most shared listed). Only public pages count. After installing, run `php artisan seo-geo:sitemap:sync` to fill them.
 
-## Head tags
+## Head Tags
 
 `<x-seo-geo::head />` prints, in the layout's `<head>`, the title, description, canonical, robots, Open Graph and X (Twitter) tags of the page. The front-end controller tells it the page:
 
@@ -189,7 +359,7 @@ Any object implementing `ProvidesSeoData` works; for a page without a model, `ap
 
 A model changes its fallbacks with a `$metadataFallbacks` property, merged with `seo-geo.features.meta.fallbacks`.
 
-**Site name, default image and X handle** come from the Twill settings section of twill-metadata, `seo.metadata` (`site_title`, `default_social_image`, `site_twitter`), so an app moving from twill-metadata keeps its settings. They are edited in **SEO → Settings**: the package registers the settings group (named by `seo-geo.features.head.settings_section`) when Twill settings are enabled and the app has its view. Publish the view:
+**Site name, default image and X handle** come from the Twill settings section of twill-metadata, `seo.metadata` (`site_title`, `default_social_image`, `site_twitter`), so an app moving from twill-metadata keeps its settings. They are edited in **SEO → Settings**: the package registers the settings group (named by `seo-geo.features.head.settings_section`) when Twill settings are enabled and the app has its view. The install command publishes it; to publish it alone:
 
 ```bash
 php artisan vendor:publish --tag=seo-geo-settings
@@ -266,7 +436,7 @@ The same links, with the same codes and x-default, go in the sitemap (`xhtml:lin
 
 x-default is left out when the page has no URL in its locale. The checklist checks that every locale of `translatable.locales` has a valid code and that x-default is one of them, and, per model, `Linkable` and `ProvidesSeoData`.
 
-## Structured data
+## Structured Data
 
 `<x-seo-geo::head />` ends with one `<script type="application/ld+json">`: a schema.org graph whose nodes point to each other by `@id`. Search engines use it for rich results, AI engines to know who publishes what, and when.
 
@@ -389,7 +559,7 @@ class Page extends Model implements Linkable
         }
 
         return $this->translations->where('active', true)
-            ->mapWithKeys(fn ($t) => [$t->locale => route('page', ['locale' => $t->locale, 'slug' => $t->slug])])
+            ->mapWithKeys(fn ($t) => [$t->locale => route('page', ['locale' => $t->locale, 'slug' => $this->getSlug($t->locale)])])
             ->all();
     }
 
@@ -407,7 +577,7 @@ class PageRepository extends ModuleRepository
 }
 ```
 
-The URLs are kept in the `sitemap_items` table: saving, publishing (also from the listing), duplicating, deleting or restoring a record updates its rows (see [How the sitemap URLs are updated](#how-the-sitemap-urls-are-updated)). `HandleSitemap`, like `HandleSeoMetadata`, nests its hooks so they run after the repository's own traits, once slugs and translations are saved. A URL that depends on something the record doesn't see (a category renamed, a route changed) is updated by the command, to run at deploy or on a schedule:
+The URLs are kept in the `sitemap_items` table: saving, publishing (also from the listing), duplicating, deleting or restoring a record updates its rows (see [How the Sitemap URLs Are Updated](#how-the-sitemap-urls-are-updated)). `HandleSitemap`, like `HandleSeoMetadata`, nests its hooks so they run after the repository's own traits, once slugs and translations are saved. A URL that depends on something the record doesn't see (a category renamed, a route changed) is updated by the command, to run at deploy or on a schedule:
 
 ```bash
 php artisan seo-geo:sitemap:sync
@@ -417,7 +587,7 @@ It syncs every `Linkable` model in `seo-geo.models` and removes the rows of reco
 
 **SEO → Sitemap** lists the URLs. Unpublishing one leaves it out of the sitemap; the choice survives a change of URL. The record's SEO accordion (`SeoFieldset`, `@seoGeoFields`) shows its URLs in a read-only Twill browser, filled by `HandleSitemap`: one item per locale, linked to the public page, marked when left out of the sitemap. It shows what was synced at the last save.
 
-### How the sitemap URLs are updated
+### How the Sitemap URLs Are Updated
 
 Every change goes through one step, the **sync** of a record: its rows in `sitemap_items` become equal to its `sitemapUrls()`. What starts it:
 
@@ -521,7 +691,7 @@ location = "/old/page" { return 301 "/new/page$is_args$args"; }
 
 Redirects to a record get the record's URL at the moment of the command: a URL changed after the deploy is still reached, through the redirect the change creates. The middleware can stay on (`middleware => true`): it answers what nginx doesn't, such as the redirects created after the deploy or what the command skips (paths with spaces, quotes, `$`, `;`, braces; records without a URL). Which one to use is the project's choice; nginx only sees the redirects that existed at the last deploy.
 
-**When a URL changes.** When a public URL of a record changes, the package adds a 301 from the old URL to the record, keeps the other redirects short and the page reachable: see [How a URL change updates the redirects](#how-a-url-change-updates-the-redirects). `on_url_change => false` turns this off.
+**When a URL changes.** When a public URL of a record changes, the package adds a 301 from the old URL to the record, keeps the other redirects short and the page reachable: see [How a URL Change Updates the Redirects](#how-a-url-change-updates-the-redirects). `on_url_change => false` turns this off.
 
 The record's SEO accordion lists the redirects linked to it in a read-only Twill browser, each linked to its edit page.
 
@@ -531,7 +701,7 @@ The record's SEO accordion lists the redirects linked to it in a read-only Twill
 
 **Not covered:** patterns or regular expressions, redirects per domain or per country (the `country` column of some tables is ignored), 410 Gone, import and export of spreadsheets.
 
-### How the redirects are written
+### How the Redirects Are Written
 
 Every write ends by forgetting the cached redirects, so the middleware reads the table again at the next request.
 
@@ -544,12 +714,12 @@ Every write ends by forgetting the cached redirects, so the middleware reads the
 | Record chosen but none picked, or path chosen but empty | form validation | refused |
 | Publish switch, bulk publish / unpublish | listing (`afterUpdateBasic`) | `published`: unpublished redirects don't answer |
 | Delete, bulk delete, restore | listing (`afterDelete`, `afterRestore`) | soft delete and back |
-| A public URL of a record changes | `RedirectChangedUrl` | see [How a URL change updates the redirects](#how-a-url-change-updates-the-redirects) |
+| A public URL of a record changes | `RedirectChangedUrl` | see [How a URL Change Updates the Redirects](#how-a-url-change-updates-the-redirects) |
 | Record deleted, unpublished, or not visible in a locale any more | — | nothing: its redirects stay and answer 404 (listed by the checklist) until it comes back or they are changed |
 | `$redirect->save()` / `delete()` in code | model events | as the form, without the validation |
 | Query on the table (`Redirect::query()->update()`, import, SQL) | — | not seen: forget the cache with `DatabaseRedirectSource::forget()` |
 
-### How a request is redirected
+### How a Request Is Redirected
 
 ```mermaid
 flowchart TD
@@ -579,7 +749,7 @@ flowchart TD
 
 With two published redirects for the same source the oldest (lowest id) wins, in both lists.
 
-### How a URL change updates the redirects
+### How a URL Change Updates the Redirects
 
 The sitemap sync fires `SitemapUrlChanged` when a URL of a record that was public changes ([the sitemap flow](#how-the-sitemap-urls-are-updated)). For each locale whose URL changed:
 
@@ -608,7 +778,7 @@ flowchart TD
 
 Not followed, so no redirect: a page that wasn't public (draft, unpublished, new, not visible in that locale), a page that stops being visible (its URL leaves the sitemap; if it comes back with another URL, there is no old URL to follow), and changes the repository doesn't see until the next sync (`seo-geo:sitemap:sync`).
 
-### How the nginx rules are written
+### How the nginx Rules Are Written
 
 `seo-geo:redirects:nginx` writes a `location` for each published redirect, in the order of the middleware (the first rule for a path wins):
 
@@ -622,7 +792,7 @@ Not followed, so no redirect: a page that wasn't public (draft, unpublished, new
 | in every locale | one `location` per locale: `/en/old`, `/it/old`, … |
 | path with spaces, quotes, `$`, `;` or braces | skipped (warning): left to the middleware |
 
-## 404 log
+## 404 Log
 
 The paths answered with a 404 are counted in the `not_found_urls` table and listed in **SEO → 404**, most hit first, with the last time and the last referer. **Redirect…** opens a new redirect with the path as source; once a published redirect answers the path, the path leaves the list. Paths that are noise are deleted from the list (they come back if they are hit again: add them to `ignore`).
 
@@ -729,7 +899,7 @@ Outside the indexable environments every Laravel response also gets `X-Robots-Ta
 
 Delete `public/robots.txt` if you have one: the web server serves it before Laravel. The checklist flags it.
 
-### AI crawlers
+### AI Crawlers
 
 `ai_crawlers` decides which AI crawlers may read the site, in two kinds: **training** (they collect content to train models: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Meta-ExternalAgent, Bytespider) and **search** (they fetch pages to answer or cite them in AI search and assistants: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot). Closing the search ones keeps the site out of those answers: for GEO they usually stay open, while the training ones are a choice of the client.
 
@@ -762,7 +932,7 @@ The list in `bots` is dated (December 2026): crawlers are added and renamed, che
 ],
 ```
 
-## Writing your own feature
+## Writing Your Own Feature
 
 A feature is a class implementing `BrunosCode\TwillSeoGeo\Core\Status\Feature`, listed in `seo-geo.features`. Extend `BaseFeature` to get `key()`, `isEnabled()` and the options of its config entry:
 
@@ -788,10 +958,50 @@ class SearchPageFeature extends BaseFeature
 
 Override `appliesToModels()` and `modelChecks()` for a feature implemented per model: the checklist adds it as a column of the models table. `modelSummary()` returns a line shown under the coverage (null: none).
 
-## Development
+## Laravel Boost
 
-See [DEVELOPMENT.md](DEVELOPMENT.md).
+The package ships a [Laravel Boost](https://github.com/laravel/boost) skill, `twill-seo-geo-development`. It tells an AI agent how to add a model to the SEO features, which traits must stay in the same class, and which commands to run after a change.
+
+```bash
+composer require laravel/boost --dev
+php artisan boost:install
+```
+
+Select `brunoscode/twill-seo-geo` when the installer lists the packages. Boost finds the skills of direct dependencies only.
+
+## Configuration
+
+Everything is in `config/seo-geo.php`, with a comment on each option:
+
+| Key | What it holds |
+| --- | --- |
+| `legacy-twill-navigation` | whether the package adds its own SEO entry to the Twill navigation |
+| `features` | an entry per feature: `enabled`, its `class`, and its options, described in the sections above |
+| `models` | the models the checklist inspects and the sitemap command syncs |
+
+`enabled => false` turns a feature off. All are on by default except [IndexNow](#indexnow), which calls an external service.
+
+## Testing
+
+```bash
+composer test
+```
+
+[DEVELOPMENT.md](DEVELOPMENT.md) covers the workbench, a Twill admin with demo modules.
+
+## Changelog
+
+Please see [CHANGELOG.md](CHANGELOG.md) for what has changed recently.
+
+## Credits
+
+- [BrunosCode](https://github.com/BrunosCode)
+- [All Contributors](https://github.com/BrunosCode/twill-seo-geo/graphs/contributors)
+
+## Contributing
+
+Contributions are welcome! Please submit a pull request or open an issue to discuss what you would like to change.
 
 ## License
 
-The MIT License (MIT). See [LICENSE.md](LICENSE.md).
+The MIT License (MIT). Please see [License File](LICENSE.md) for more information.

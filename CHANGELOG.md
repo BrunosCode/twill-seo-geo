@@ -5,6 +5,7 @@ All notable changes to `twill-seo-geo` will be documented in this file.
 ## Unreleased
 
 - Records with empty SEO fields: `ListsSeoGaps` adds an SEO column and an "SEO incomplete" quick filter to a Twill listing; the checklist counts them per model. The fields are those of `seo-geo.features.meta.required`.
+- Laravel Boost skill `twill-seo-geo-development`: how to add a model to the SEO features, the rules to follow and the commands to run.
 - `twill-seo-geo:install` publishes the view of SEO → Settings: it looked for a tag that does not exist, without an error. If SEO → Settings is missing, run `php artisan vendor:publish --tag=seo-geo-settings`.
 
 ## 0.1.0 - 2026-12-23
