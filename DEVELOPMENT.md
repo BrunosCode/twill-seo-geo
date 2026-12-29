@@ -51,6 +51,10 @@ Tests render the admin pages with a stand-in for Twill's layout (`tests/Fixtures
 
 PHPStan also analyses `tests/Fixtures`: it checks a trait only in the context of the classes that use it, and the package's repository traits are used only there.
 
+## CI
+
+GitHub Actions run the tests on every supported PHP × Laravel, with the lowest and the stable dependencies, plus PHPStan and Pint, which commits its fixes. `composer audit` runs on the stable dependencies only, and not on Laravel 11: it is end of life and every release has open advisories.
+
 ## Dependencies
 
 `composer.lock` is not committed. Never install a release younger than 7 days: start from a lock whose versions are older (for example the one of TwillTranslationHandler) and update single packages.

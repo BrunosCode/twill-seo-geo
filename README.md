@@ -3,6 +3,9 @@
 > SEO and GEO for Twill 3: SEO fields, head tags, sitemap, redirects, structured data, robots.txt and llms.txt, with an admin checklist of what each model implements.
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/brunoscode/twill-seo-geo.svg?style=flat-square)](https://packagist.org/packages/brunoscode/twill-seo-geo)
+[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/BrunosCode/twill-seo-geo/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/BrunosCode/twill-seo-geo/actions?query=workflow%3Arun-tests+branch%3Amain)
+[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/BrunosCode/twill-seo-geo/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/BrunosCode/twill-seo-geo/actions?query=workflow%3A%22Fix+PHP+code+style+issues%22+branch%3Amain)
+[![PHPStan](https://img.shields.io/github/actions/workflow/status/BrunosCode/twill-seo-geo/phpstan.yml?branch=main&label=phpstan&style=flat-square)](https://github.com/BrunosCode/twill-seo-geo/actions?query=workflow%3APHPStan+branch%3Amain)
 [![Total Downloads](https://img.shields.io/packagist/dt/brunoscode/twill-seo-geo.svg?style=flat-square)](https://packagist.org/packages/brunoscode/twill-seo-geo)
 [![License](https://img.shields.io/packagist/l/brunoscode/twill-seo-geo.svg?style=flat-square)](LICENSE.md)
 

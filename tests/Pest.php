@@ -1,6 +1,7 @@
 <?php
 
 use BrunosCode\TwillSeoGeo\Tests\TestCase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 
 uses(TestCase::class)->in(__DIR__);
@@ -8,7 +9,7 @@ uses(TestCase::class)->in(__DIR__);
 /** Twill's tables and the package's, as in an app: syncing a record reads its SEO image. */
 function migrateSeoGeo(): void
 {
-    test()->artisan('migrate')->assertSuccessful();
+    expect(Artisan::call('migrate'))->toBe(0);
 }
 
 function createArticlesTables(): void
