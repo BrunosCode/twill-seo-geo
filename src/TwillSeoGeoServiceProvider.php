@@ -62,7 +62,10 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             ->hasCommand(NginxRedirectsCommand::class)
             ->hasCommand(IndexNowCommand::class)
             ->hasInstallCommand(function (InstallCommand $command) {
-                $command->publishConfigFile()->publish('seo-geo-settings');
+                // Not publish(): it would look for the tag with the package name before it.
+                $command->publishConfigFile()->endWith(
+                    fn (InstallCommand $command) => $command->callSilently('vendor:publish', ['--tag' => 'seo-geo-settings']),
+                );
             });
     }
 
