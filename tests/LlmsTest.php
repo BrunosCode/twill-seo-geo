@@ -1,13 +1,13 @@
 <?php
 
 use A17\Twill\Models\Block;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
-use BrunosCode\TwillSeoGeo\Core\Llms\LlmsTxt;
-use BrunosCode\TwillSeoGeo\Core\Llms\Markdown;
-use BrunosCode\TwillSeoGeo\Core\Llms\ProvidesMarkdown;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
-use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\SeoData;
+use BrunosCode\LaravelSeoGeo\Llms\DatabaseLlmsSource;
+use BrunosCode\LaravelSeoGeo\Llms\LlmsTxt;
+use BrunosCode\LaravelSeoGeo\Llms\Markdown;
+use BrunosCode\LaravelSeoGeo\Llms\ProvidesMarkdown;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\TypedArticle;

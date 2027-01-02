@@ -1,13 +1,13 @@
 <?php
 
 use A17\Twill\Services\Forms\BladePartial;
-use BrunosCode\TwillSeoGeo\Core\Head\Advice;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoAdvice;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Head\Advice;
+use BrunosCode\LaravelSeoGeo\Head\SeoAdvice;
+use BrunosCode\LaravelSeoGeo\Head\SeoData;
+use BrunosCode\LaravelSeoGeo\Sitemap\SeoDuplicates;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
 use BrunosCode\TwillSeoGeo\Meta\SeoPreview;
-use BrunosCode\TwillSeoGeo\Sitemap\SeoDuplicates;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
@@ -42,7 +42,7 @@ it('advises on the lengths of the title and the description', function () {
     ])->and(advice(new SeoData(title: 'Short', description: str_repeat('a', 200))))->toMatchArray([
         'Title short (5 characters): aim for 30–60.' => Advice::WARNING,
         'Description long (200 characters): search engines may cut it after about 160.' => Advice::WARNING,
-        'No social image, and no default image in SEO → Settings: shares show no image.' => Advice::WARNING,
+        'No social image, and no default image of the site: shares show no image.' => Advice::WARNING,
     ])->and(advice(new SeoData))->toHaveKeys([
         'No title: search engines show the site name, or a text of their choice.',
         'No description: search engines pick a text from the page.',

@@ -3,8 +3,8 @@
 namespace BrunosCode\TwillSeoGeo\Sitemap\Repositories\Behaviours;
 
 use A17\Twill\Models\Contracts\TwillModelContract;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
-use BrunosCode\TwillSeoGeo\Sitemap\SitemapSync;
+use BrunosCode\LaravelSeoGeo\Sitemap\SitemapSync;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 use Illuminate\Database\Eloquent\Model;

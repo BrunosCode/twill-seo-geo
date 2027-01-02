@@ -2,7 +2,7 @@
 
 namespace BrunosCode\TwillSeoGeo\Redirects;
 
-use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\LaravelSeoGeo\Sitemap\Linkable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Str;

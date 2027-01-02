@@ -2,15 +2,16 @@
 
 namespace BrunosCode\TwillSeoGeo\Meta;
 
-use BrunosCode\TwillSeoGeo\Core\Head\Advice;
-use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoAdvice;
-use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
-use BrunosCode\TwillSeoGeo\Core\Images\SeoImage;
-use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Head\Advice;
+use BrunosCode\LaravelSeoGeo\Head\ProvidesSeoData;
+use BrunosCode\LaravelSeoGeo\Head\SeoAdvice;
+use BrunosCode\LaravelSeoGeo\Head\SiteDefaults;
+use BrunosCode\LaravelSeoGeo\Images\SeoImage;
+use BrunosCode\LaravelSeoGeo\Sitemap\Linkable;
+use BrunosCode\LaravelSeoGeo\Sitemap\SeoDuplicates;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Support\PublicUrl;
 use BrunosCode\TwillSeoGeo\Images\RecordImages;
-use BrunosCode\TwillSeoGeo\Sitemap\SeoDuplicates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -35,7 +36,7 @@ class SeoPreview
             return [];
         }
 
-        $urls = $record instanceof Linkable ? $record->sitemapUrls() : [];
+        $urls = $record instanceof Linkable ? PublicUrl::using(fn () => $record->sitemapUrls()) : [];
         $duplicates = $this->duplicates->of($record);
         $advice = new SeoAdvice((array) config('seo-geo.features.meta.lengths', []));
         $previews = [];
@@ -47,9 +48,10 @@ class SeoPreview
             try {
                 $seo = $record->seoData();
                 $title = $seo->title ?? $this->site->siteName();
-                $description = $seo->description;
+                $default = $this->site->defaultDescription();
+                $description = $seo->description ?? $default;
                 $resolved = $seo->with(title: $title, ogImage: $seo->ogImage ?? $this->site->defaultImage());
-                $notes = $advice->for($resolved, $urls[$locale] ?? null);
+                $notes = $advice->for($resolved, $urls[$locale] ?? null, $default !== null);
 
                 $notes = [...$notes, ...$this->imageAdvice($record)];
 

@@ -1,13 +1,17 @@
 <?php
 
 use A17\Twill\Facades\TwillAppSettings;
+use A17\Twill\Models\Block;
 use A17\Twill\Models\Media;
 use A17\Twill\Services\Settings\SettingsGroup;
-use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\SiteDefaults;
+use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Controllers\ArticleController;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\TypedArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
@@ -159,4 +163,29 @@ it('saves the page type a record picks among its model types', function () {
 
     expect($article->fresh()->seoData()->schemaType)->toBe('WebPage')
         ->and($this->article->seoData()->schemaType)->toBe('WebPage');
+});
+
+it('takes the default description from the SEO settings over the config, for a page without one', function () {
+    config(['seo-geo.features.head.default_description' => 'From the config.']);
+    $block = new Block;
+    $block->content = ['default_description' => ['en' => 'From the settings.']];
+
+    $defaults = new class($block) extends TwillSettingsSiteDefaults
+    {
+        public function __construct(private Block $block) {}
+
+        protected function settings(): ?Block
+        {
+            return $this->block;
+        }
+    };
+
+    expect($defaults->defaultDescription())->toBe('From the settings.')
+        ->and((new TwillSettingsSiteDefaults)->defaultDescription())->toBe('From the config.');
+
+    app()->instance(SiteDefaults::class, $defaults);
+    app(SeoContext::class)->for($this->article->fresh());
+
+    expect(Blade::render('<x-seo-geo::head />'))->toContain('<meta name="description" content="From the settings.">')
+        ->and(app(SeoContext::class)->tags()->toHtml('data-inertia'))->toBeArray()->not->toBeEmpty();
 });

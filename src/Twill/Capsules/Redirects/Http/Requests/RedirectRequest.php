@@ -3,7 +3,7 @@
 namespace BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Http\Requests;
 
 use A17\Twill\Http\Requests\Admin\Request;
-use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectRule;
+use BrunosCode\LaravelSeoGeo\Redirects\RedirectRule;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Repositories\RedirectRepository;
 use Closure;

@@ -1,7 +1,7 @@
 <?php
 
-use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Robots\RobotsFeature;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\FakeModelFeature;
 
 it('builds the features listed in config, in config order', function () {

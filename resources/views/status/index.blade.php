@@ -1,7 +1,7 @@
 @extends('twill::layouts.free')
 
 @php
-    /** @var \BrunosCode\TwillSeoGeo\Core\Status\StatusReport $report */
+    /** @var \BrunosCode\LaravelSeoGeo\Status\StatusReport $report */
     $badge = 'display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;';
     $styles = [
         'ok' => $badge.' background: #c6f6d5; color: #22543d;',

@@ -1,9 +1,9 @@
 <?php
 
-use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
-use BrunosCode\TwillSeoGeo\Core\Status\Check;
-use BrunosCode\TwillSeoGeo\Core\Status\Coverage;
-use BrunosCode\TwillSeoGeo\Core\Status\StatusReport;
+use BrunosCode\LaravelSeoGeo\Robots\RobotsFeature;
+use BrunosCode\LaravelSeoGeo\Status\Check;
+use BrunosCode\LaravelSeoGeo\Status\Coverage;
+use BrunosCode\LaravelSeoGeo\Status\StatusReport;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\FakeModelFeature;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\FullyImplemented;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\HalfImplemented;

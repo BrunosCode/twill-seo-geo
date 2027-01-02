@@ -1,9 +1,9 @@
 <?php
 
 use A17\Twill\Services\Forms\Fields\Browser;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Sitemap\Events\SitemapUrlChanged;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
-use BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\PlainArticle;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;

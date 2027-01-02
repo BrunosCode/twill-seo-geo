@@ -9,6 +9,8 @@ Everything starts from two methods of the model: `seoData()` (title, description
 
 The options are in `config/seo-geo.php`, one entry per feature under `features`, commented. Read it before guessing a key.
 
+The public side is `brunoscode/laravel-seo-geo` (`BrunosCode\LaravelSeoGeo\…`), a dependency; this package is the Twill side (`BrunosCode\TwillSeoGeo\…`). On a Twill model use the traits below, never `HasSeoMetadata` or `HasSitemap` of `laravel-seo-geo`, and don't run `seo-geo:install`.
+
 ## Add a model
 
 1. **Model**: implement `ProvidesSeoData` and `Linkable`, use `HasSeoMetadata`.
@@ -19,8 +21,8 @@ The options are in `config/seo-geo.php`, one entry per feature under `features`,
 6. Run `php artisan seo-geo:sitemap:sync` for the records already there.
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
-use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\LaravelSeoGeo\Head\ProvidesSeoData;
+use BrunosCode\LaravelSeoGeo\Sitemap\Linkable;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 
 class Page extends Model implements Linkable, ProvidesSeoData
@@ -70,14 +72,16 @@ public function getForm(TwillModelContract $model): Form
 In a Blade form use `@seoGeoFields` instead of the fieldset.
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\SeoData;
 
 app(SeoContext::class)->for($page);                          // a model
 app(SeoContext::class)->set(new SeoData(title: 'Search', noindex: true)); // a page without a model
 ```
 
 The layout prints the tags with `<x-seo-geo::head />` in the `<head>`. Remove the `<title>`, canonical and Open Graph tags it already had.
+
+With Inertia the tags must follow the client-side visits: share `app(SeoContext::class)->tags()->toHtml('data-inertia')` as the `head` prop, print `<x-seo-geo::head inertia />` in the layout and set `serverHead: true` in `createInertiaApp()` (Inertia 3).
 
 ## Rules
 
@@ -137,8 +141,8 @@ URLs built from a command use `APP_URL`.
 Extend `BaseFeature` and list it in `seo-geo.features`:
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
-use BrunosCode\TwillSeoGeo\Core\Status\Check;
+use BrunosCode\LaravelSeoGeo\Status\BaseFeature;
+use BrunosCode\LaravelSeoGeo\Status\Check;
 
 class SearchPageFeature extends BaseFeature
 {

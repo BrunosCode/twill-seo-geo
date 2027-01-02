@@ -1,13 +1,13 @@
 <?php
 
 use A17\Twill\Models\Block;
-use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
-use BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes;
-use BrunosCode\TwillSeoGeo\Core\StructuredData\ProvidesStructuredData;
-use BrunosCode\TwillSeoGeo\Core\StructuredData\Schema;
+use BrunosCode\LaravelSeoGeo\Head\ProvidesSeoData;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\SeoData;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\StructuredData\PageTypes;
+use BrunosCode\LaravelSeoGeo\StructuredData\ProvidesStructuredData;
+use BrunosCode\LaravelSeoGeo\StructuredData\Schema;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\TypedArticle;
@@ -52,7 +52,7 @@ it('describes the organization, the site and the page', function () {
     ])
         ->and($graph['WebSite']['potentialAction']['target']['urlTemplate'])->toBe('https://www.example.test/search?q={search_term_string}')
         ->and($graph['WebPage'])->toMatchArray([
-            '@id' => 'http://localhost/en/hello#webpage',
+            '@id' => 'https://www.example.test/en/hello#webpage',
             'name' => 'Hello',
             'description' => 'A page',
             'inLanguage' => 'en',
@@ -75,7 +75,7 @@ it('adds the article of an editorial page, and its dates to the Open Graph tags'
 
     expect($graph['NewsArticle'])->toMatchArray([
         'headline' => 'News',
-        'mainEntityOfPage' => ['@id' => 'http://localhost/en/hello#webpage'],
+        'mainEntityOfPage' => ['@id' => 'https://www.example.test/en/hello#webpage'],
         'dateModified' => '2026-12-02T11:00:00+00:00',
         'publisher' => ['@id' => 'https://www.example.test/#organization'],
     ])
@@ -106,7 +106,7 @@ it('adds the breadcrumbs and the page own nodes', function () {
     $graph = graph();
 
     expect($graph['BreadcrumbList']['itemListElement'][1])->toBe(['@type' => 'ListItem', 'position' => 2, 'name' => 'FAQ', 'item' => 'https://www.example.test/faq'])
-        ->and($graph['WebPage']['breadcrumb'])->toBe(['@id' => 'http://localhost/en/hello#breadcrumb'])
+        ->and($graph['WebPage']['breadcrumb'])->toBe(['@id' => 'https://www.example.test/en/hello#breadcrumb'])
         ->and($graph['FAQPage']['mainEntity'][0]['acceptedAnswer']['text'])->toBe('Yes.')
         ->and($graph['Event']['name'])->toBe('Launch');
 });

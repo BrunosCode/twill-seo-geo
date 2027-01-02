@@ -1,11 +1,11 @@
 <?php
 
 use A17\Twill\Services\Forms\Fields\Browser;
-use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectProblems;
-use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectRule;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Redirects\DatabaseRedirectSource;
+use BrunosCode\LaravelSeoGeo\Redirects\RedirectProblems;
+use BrunosCode\LaravelSeoGeo\Redirects\RedirectRule;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\Forms\SeoFieldset;
-use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Http\Requests\RedirectRequest;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;

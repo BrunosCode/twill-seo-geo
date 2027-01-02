@@ -2,10 +2,10 @@
 
 namespace BrunosCode\TwillSeoGeo\Tests;
 
-use BrunosCode\TwillSeoGeo\Core\IndexNow\IndexNow;
-use BrunosCode\TwillSeoGeo\Core\IndexNow\PendingUrls;
-use BrunosCode\TwillSeoGeo\Core\IndexNow\SubmitUrls;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\IndexNow\IndexNow;
+use BrunosCode\LaravelSeoGeo\IndexNow\PendingUrls;
+use BrunosCode\LaravelSeoGeo\IndexNow\SubmitUrls;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use Illuminate\Http\Client\Request;

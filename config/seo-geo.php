@@ -1,22 +1,25 @@
 <?php
 
-use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalFeature;
-use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
-use BrunosCode\TwillSeoGeo\Core\Hreflang\HreflangFeature;
-use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
-use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataFeature;
+use BrunosCode\LaravelSeoGeo\Canonical\CanonicalFeature;
+use BrunosCode\LaravelSeoGeo\Head\HeadFeature;
+use BrunosCode\LaravelSeoGeo\Hreflang\HreflangFeature;
+use BrunosCode\LaravelSeoGeo\IndexNow\IndexNowFeature;
+use BrunosCode\LaravelSeoGeo\Llms\DatabaseLlmsSource;
+use BrunosCode\LaravelSeoGeo\Llms\LlmsFeature;
+use BrunosCode\LaravelSeoGeo\NotFound\DatabaseNotFoundLog;
+use BrunosCode\LaravelSeoGeo\NotFound\NotFoundFeature;
+use BrunosCode\LaravelSeoGeo\Redirects\DatabaseRedirectSource;
+use BrunosCode\LaravelSeoGeo\Redirects\RedirectsFeature;
+use BrunosCode\LaravelSeoGeo\Robots\RobotsFeature;
+use BrunosCode\LaravelSeoGeo\Sitemap\DatabaseSitemapSource;
+use BrunosCode\LaravelSeoGeo\StructuredData\StructuredDataFeature;
 use BrunosCode\TwillSeoGeo\Images\ImagesFeature;
-use BrunosCode\TwillSeoGeo\IndexNow\IndexNowFeature;
-use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
-use BrunosCode\TwillSeoGeo\Llms\LlmsFeature;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
-use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
-use BrunosCode\TwillSeoGeo\NotFound\NotFoundFeature;
-use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
-use BrunosCode\TwillSeoGeo\Redirects\RedirectsFeature;
-use BrunosCode\TwillSeoGeo\Sitemap\DatabaseSitemapSource;
 use BrunosCode\TwillSeoGeo\Sitemap\SitemapFeature;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\NotFoundUrls\Models\NotFoundUrl;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
+use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 
 // config for BrunosCode/TwillSeoGeo
 
@@ -33,10 +36,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Locales
+    |--------------------------------------------------------------------------
+    | The locales of the public site. Empty: the translatable.locales of Twill.
+    */
+    'locales' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Features
     |--------------------------------------------------------------------------
     | Every feature can be switched off with `enabled`, or swapped for your own
-    | class implementing BrunosCode\TwillSeoGeo\Core\Status\Feature. The other
+    | class implementing BrunosCode\LaravelSeoGeo\Status\Feature. The other
     | keys of an entry are the feature's options. The SEO checklist in the
     | admin lists the features in this order.
     */
@@ -100,6 +111,9 @@ return [
             'site_defaults' => TwillSettingsSiteDefaults::class,
             'settings_section' => 'seo.metadata',
             'site_name' => null,
+            // For the pages without a description and a fallback, such as the
+            // home. The advice still asks for one.
+            'default_description' => null,
             'default_image' => null,
             'twitter_site' => null,
             // Between the page title and the site name, when the title falls back.
@@ -129,6 +143,9 @@ return [
             // that make a different page worth indexing (a filter with its
             // own content, for example). Never tracking parameters.
             'query_parameters' => [],
+            // The canonical is on app.url. The other hosts of the site, when it
+            // has more than one (a domain per language): ['www.example.it'].
+            'hosts' => [],
         ],
 
         // The same page in the other locales: <link rel="alternate"
@@ -203,8 +220,11 @@ return [
             'enabled' => true,
             'class' => SitemapFeature::class,
             // Where the URLs come from: a class implementing
-            // BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource.
+            // BrunosCode\LaravelSeoGeo\Sitemap\SitemapSource.
             'source' => DatabaseSitemapSource::class,
+            // URLs per sitemap: past them a locale gets a second one. The
+            // protocol allows 50,000 and 50 MB, and the images count too.
+            'max_urls' => 10000,
             // Links in the checklist, over the one to the package's
             // sitemap.xml: label => URL, null removes one.
             'links' => [],
@@ -212,14 +232,13 @@ return [
 
         // IndexNow (indexnow.org): the sitemap URLs that appear, change or
         // go away are submitted to Bing, Yandex, Seznam, Naver... when the
-        // request ends. Off by default: it calls an external service. In the
-        // published config: 'enabled' => env('SEO_GEO_INDEXNOW', false),
-        // 'key' => env('SEO_GEO_INDEXNOW_KEY').
+        // request or the queued job ends. Off by default: it calls an
+        // external service.
         'indexnow' => [
-            'enabled' => false,
+            'enabled' => env('SEO_GEO_INDEXNOW', false),
             'class' => IndexNowFeature::class,
             // 8–128 letters, digits or dashes; served at /{key}.txt.
-            'key' => null,
+            'key' => env('SEO_GEO_INDEXNOW_KEY'),
             // Where it submits from; null: robots.indexable_environments.
             'environments' => null,
             'endpoint' => 'https://api.indexnow.org/indexnow',
@@ -237,7 +256,7 @@ return [
             'enabled' => true,
             'class' => RedirectsFeature::class,
             // Where the redirects come from: a class implementing
-            // BrunosCode\TwillSeoGeo\Core\Redirects\RedirectSource.
+            // BrunosCode\LaravelSeoGeo\Redirects\RedirectSource.
             'source' => DatabaseRedirectSource::class,
             // Laravel answers the redirects (global middleware). Off when
             // nginx answers them: php artisan seo-geo:redirects:nginx.
@@ -252,8 +271,8 @@ return [
             // null, 'label' => 'Pages'], ...]. null: the Linkable models in
             // `models`, as modules without a route prefix.
             'targets' => null,
-            // The locales of the redirects "in every locale"; null: the
-            // translatable.locales.
+            // The locales of the redirects "in every locale"; null:
+            // seo-geo.locales.
             'locales' => null,
             // The cache store of the redirects; null: the default one.
             'cache_store' => null,
@@ -265,7 +284,7 @@ return [
             'enabled' => true,
             'class' => NotFoundFeature::class,
             // Where they are counted: a class implementing
-            // BrunosCode\TwillSeoGeo\Core\NotFound\NotFoundLog.
+            // BrunosCode\LaravelSeoGeo\NotFound\NotFoundLog.
             'log' => DatabaseNotFoundLog::class,
             // Paths never counted, as for Request::is(): bots probing for
             // other software, files browsers ask for by themselves. The
@@ -286,7 +305,7 @@ return [
             'enabled' => true,
             'class' => LlmsFeature::class,
             // Where the links and the Markdown come from: a class implementing
-            // BrunosCode\TwillSeoGeo\Core\Llms\LlmsSource.
+            // BrunosCode\LaravelSeoGeo\Llms\LlmsSource.
             'source' => DatabaseLlmsSource::class,
             // The locale of the links; null: app.locale.
             'locale' => null,
@@ -308,8 +327,14 @@ return [
             // Environments search engines may crawl: everywhere else
             // /robots.txt disallows everything.
             'indexable_environments' => ['production'],
-            // The robots.txt served in those environments.
+            // The robots.txt served in those environments. Without the file
+            // every crawler is allowed.
             'file' => resource_path('robots/production.txt'),
+            // The link to sitemap.xml at the end, unless the file has one.
+            'sitemap' => true,
+            // The checklist asks app.url for /robots.txt, in those
+            // environments: a web server may answer it with a 404.
+            'check_public_url' => true,
             // Everywhere else, every response gets X-Robots-Tag: noindex.
             'noindex_header' => true,
             // Links in the checklist, over the one to the package's
@@ -360,5 +385,18 @@ return [
     */
     'models' => [
         // App\Models\Page::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Table models
+    |--------------------------------------------------------------------------
+    | The Eloquent classes of the listings in the SEO section. Your own class
+    | must extend these: Twill edits them.
+    */
+    'table_models' => [
+        'sitemap_item' => SitemapItem::class,
+        'redirect' => Redirect::class,
+        'not_found_url' => NotFoundUrl::class,
     ],
 ];

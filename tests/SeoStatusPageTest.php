@@ -1,7 +1,7 @@
 <?php
 
-use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
-use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataFeature;
+use BrunosCode\LaravelSeoGeo\Robots\RobotsFeature;
+use BrunosCode\LaravelSeoGeo\StructuredData\StructuredDataFeature;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\FakeModelFeature;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\FullyImplemented;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\HalfImplemented;

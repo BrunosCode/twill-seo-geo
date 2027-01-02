@@ -3,14 +3,14 @@
 namespace BrunosCode\TwillSeoGeo\Meta;
 
 use A17\Twill\Repositories\Behaviors\HandleTranslations;
-use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
-use BrunosCode\TwillSeoGeo\Core\Status\Check;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Sitemap\SeoDuplicates;
+use BrunosCode\LaravelSeoGeo\Status\BaseFeature;
+use BrunosCode\LaravelSeoGeo\Status\Check;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
 use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\HandleSeoMetadata;
 use BrunosCode\TwillSeoGeo\Meta\Repositories\Behaviours\SeoMetadataFormHooks;
-use BrunosCode\TwillSeoGeo\Sitemap\SeoDuplicates;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 

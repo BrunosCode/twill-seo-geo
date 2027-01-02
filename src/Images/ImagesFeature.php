@@ -3,10 +3,10 @@
 namespace BrunosCode\TwillSeoGeo\Images;
 
 use A17\Twill\Models\Behaviors\HasMedias;
-use BrunosCode\TwillSeoGeo\Core\Images\ProvidesSeoImages;
-use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
-use BrunosCode\TwillSeoGeo\Core\Status\Check;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Images\ProvidesSeoImages;
+use BrunosCode\LaravelSeoGeo\Status\BaseFeature;
+use BrunosCode\LaravelSeoGeo\Status\Check;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use ReflectionClass;

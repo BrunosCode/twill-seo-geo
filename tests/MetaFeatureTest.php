@@ -1,9 +1,9 @@
 <?php
 
-use BrunosCode\TwillSeoGeo\Core\Status\Check;
-use BrunosCode\TwillSeoGeo\Core\Status\Coverage;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
-use BrunosCode\TwillSeoGeo\Core\Status\StatusReport;
+use BrunosCode\LaravelSeoGeo\Status\Check;
+use BrunosCode\LaravelSeoGeo\Status\Coverage;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Status\StatusReport;
 use BrunosCode\TwillSeoGeo\Meta\MetaFeature;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\ChildTranslatedArticle;

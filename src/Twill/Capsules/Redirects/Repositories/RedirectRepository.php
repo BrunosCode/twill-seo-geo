@@ -4,7 +4,7 @@ namespace BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Repositories;
 
 use A17\Twill\Models\Contracts\TwillModelContract;
 use A17\Twill\Repositories\ModuleRepository;
-use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
+use BrunosCode\LaravelSeoGeo\Redirects\DatabaseRedirectSource;
 use BrunosCode\TwillSeoGeo\Redirects\RedirectTargets;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\Redirects\Models\Redirect;
 

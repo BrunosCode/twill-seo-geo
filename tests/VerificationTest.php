@@ -1,8 +1,8 @@
 <?php
 
 use A17\Twill\Models\Block;
-use BrunosCode\TwillSeoGeo\Core\Head\Verification;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Head\Verification;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\TwillSettingsSiteDefaults;
 use Illuminate\Support\Facades\Blade;
 
