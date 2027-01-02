@@ -83,6 +83,18 @@ Fill the sitemap before the editors save (`php artisan seo-geo:sitemap:sync`, se
 
 Then check `robots.txt`: delete `public/robots.txt`, which the web server would serve before the package's, and write the production one in `resources/robots/production.txt`. See [robots.txt](#robotstxt).
 
+### Updating
+
+Name both packages:
+
+```bash
+composer update brunoscode/twill-seo-geo brunoscode/laravel-seo-geo
+```
+
+`composer require` and `composer update brunoscode/twill-seo-geo` leave `laravel-seo-geo` at the version in your `composer.lock`, as long as it satisfies the constraint, and its fixes don't arrive.
+
+For a new minor version (`0.3` to `0.4`), read the [CHANGELOG](CHANGELOG.md) and change the constraint with `composer require` first.
+
 ## Quick Start
 
 Starting from a `pages` module with translations, slugs and medias. The model gets the SEO fields and says where its pages are:
@@ -928,6 +940,8 @@ location = /robots.txt {
 ```
 
 Where the site is indexable, the checklist asks the public URL for its status (`check_public_url`).
+
+A `Sitemap:` line in the file needs the full URL: crawlers ignore `Sitemap: /sitemap.xml`, and the package doesn't add its link when the file has a line of its own.
 
 ### AI Crawlers
 
