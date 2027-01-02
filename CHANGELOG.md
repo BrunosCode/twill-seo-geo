@@ -2,6 +2,50 @@
 
 All notable changes to `twill-seo-geo` will be documented in this file.
 
+## v0.3.0 — Built on laravel-seo-geo - 2027-01-02
+
+The public side of the package now comes from [laravel-seo-geo](https://github.com/BrunosCode/laravel-seo-geo), which also works without Twill. This package keeps the Twill side: form fields, medias, settings, listings and the checklist.
+
+### Breaking
+
+- **BREAKING: PHP 8.3 and Laravel 12 are the minimum.** Laravel 11 and PHP 8.2 stay on 0.2.
+- **BREAKING: many classes change namespace.** `BrunosCode\TwillSeoGeo\Core\X` is now `BrunosCode\LaravelSeoGeo\X`. So are the `IndexNow`, `Llms` and `NotFound` namespaces, `DatabaseRedirectSource`, `RedirectsFeature` and its listeners, and the commands, events, source and sync of the sitemap.
+
+To upgrade:
+
+1. Rename the classes **before** updating: with the old names in `config/seo-geo.php` the app doesn't boot.
+   
+   ```bash
+   grep -rlF 'BrunosCode\TwillSeoGeo' app config routes resources tests database | xargs perl -pi -e 's/BrunosCode\\TwillSeoGeo\\(?:Core\\|(?=(?:IndexNow|Llms|NotFound)\\|Redirects\\(?:DatabaseRedirectSource|RedirectsFeature|Listeners)|Sitemap\\(?:Commands|Events|DatabaseSitemapSource|SeoDuplicates|SitemapSync)))/BrunosCode\\LaravelSeoGeo\\/g'
+   ```
+2. `composer require brunoscode/twill-seo-geo:^0.3`
+   
+3. `php artisan optimize:clear`
+   
+
+The tables don't change. A config published with 0.2 works as it is: copy the new keys only to change them. Don't run `seo-geo:install`, which is for apps without Twill.
+
+### Added
+
+- **The head tags as data, for Inertia.** `app(SeoContext::class)->tags()` gives what `<x-seo-geo::head />` prints. Setup for Inertia 3, 2 and 1.3 in the [README of laravel-seo-geo](https://github.com/BrunosCode/laravel-seo-geo#head-tags). (#4)
+- **A default description**, in SEO → Settings or `head.default_description`, for the pages without one. (#5)
+- **The checklist asks the public URL for `/robots.txt`.** Some nginx configs answer it with a 404 before Laravel does; the README has the rule to add. (#3)
+- **Large sitemaps are split.** Past `sitemap.max_urls`, 10,000 by default, a locale gets a second file.
+- New config keys: `locales`, `canonical.hosts`, `robots.sitemap`, `robots.check_public_url` and `table_models`, to extend the models of the listings.
+
+### Fixed
+
+- **An app that builds its navigation with `TwillNavigation` boots.** The SEO entry goes in the builder or in the `twill-navigation` config, whichever the app uses. If you had set `legacy-twill-navigation` to `false` for this, set it back to `true` and remove your own entry. (#1)
+- **Saving SEO → Settings keeps the default social image and the organization logo.** Twill dropped them, as their crops were missing. Images already deleted have to be attached again. (#2)
+
+### Changed
+
+- **The canonical is on `APP_URL`**, whatever the host of the request. If the site has more than one domain, list the others in `canonical.hosts`.
+- **Without `resources/robots/production.txt`, `/robots.txt` allows every crawler in production.** It was a 404. It also links the sitemap: set `robots.sitemap` to `false` to leave it out.
+- **A page that goes public wins over a redirect from its URL.** The redirect is deleted when it leads to a record, switched off when it leads to a fixed path.
+
+**Full Changelog**: https://github.com/BrunosCode/twill-seo-geo/compare/v0.2.0...v0.3.0
+
 ## v0.2.0 — SEO gaps in the listings - 2026-12-29
 
 ### Added
