@@ -228,7 +228,7 @@ The admin page **SEO → Checklist** (`/admin/seo/status`) runs the checks of ev
 
 Every feature takes `links`, also the ones without files of their own.
 
-Set `legacy-twill-navigation` to `false` if your app builds its navigation with `TwillNavigation`: the page stays at the route `twill.seo.status.index` (your admin route prefix).
+The package adds its SEO entry last, in the `twill-navigation` config or with the `TwillNavigation` builder, whichever the app uses. Set `legacy-twill-navigation` to `false` to place the entries yourself: the page stays at the route `twill.seo.status.index` (your admin route prefix).
 
 ## SEO Fields
 
@@ -376,6 +376,8 @@ php artisan vendor:publish --tag=seo-geo-settings
 It writes `resources/views/twill/settings/seo/metadata.blade.php` (`@seoGeoSettings`, with the `@twillBlock…` directives Twill needs). An app that registered the `seo` group itself, as twill-metadata asks, removes that registration: the group would also appear under Settings.
 
 Without the section, or with a value left empty, they come from `seo-geo.features.head` (`site_name`, else `app.name`; `default_description`; `default_image`; `twitter_site`), a string or an array keyed by locale. `site_defaults` swaps the class that reads them.
+
+The crops of `default_social_image` (those of `og_image_crops`) and `organization_logo` (free) are added to `twill.settings.crops`, without which Twill doesn't save the two images. To change them, define the role there: the app's own crops win.
 
 The default description is for the pages without one, such as the home. Search engines see the same text on all of them, so the advice still asks for one.
 
