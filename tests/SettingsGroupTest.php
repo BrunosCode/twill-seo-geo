@@ -14,6 +14,7 @@ class SettingsGroupTest extends TestCase
         parent::defineEnvironment($app);
         $app['config']->set('twill.enabled.settings', true);
         $app['config']->set('seo-geo.legacy-twill-navigation', true);
+        $app['config']->set('twill-navigation', ['pages' => ['title' => 'Pages', 'module' => true]]);
         $app['config']->set('seo-geo.features.head.settings_section', 'seogeogroup.metadata');
 
         // Twill shows a group only once its views exist: the package checks it before booting.

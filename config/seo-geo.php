@@ -26,11 +26,11 @@ use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 return [
     /*
     |--------------------------------------------------------------------------
-    | Legacy Twill navigation
+    | Twill navigation
     |--------------------------------------------------------------------------
-    | Set to true to auto-register the SEO entries via the legacy
-    | twill-navigation config array. Leave false if your app uses the
-    | TwillNavigation builder API and you register the entries yourself.
+    | Adds the SEO entry to the navigation of the admin, in the
+    | twill-navigation config or with the TwillNavigation builder, whichever
+    | the app uses. Set to false to add the entries yourself.
     */
     'legacy-twill-navigation' => true,
 

@@ -4,7 +4,9 @@ namespace BrunosCode\TwillSeoGeo;
 
 use A17\Twill\Facades\TwillAppSettings;
 use A17\Twill\Facades\TwillCapsules;
+use A17\Twill\Facades\TwillNavigation;
 use A17\Twill\Services\Settings\SettingsGroup;
+use A17\Twill\View\Components\Navigation\NavigationLink;
 use BrunosCode\LaravelSeoGeo\Images\RecordImages as BaseRecordImages;
 use BrunosCode\LaravelSeoGeo\LaravelSeoGeoServiceProvider;
 use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
@@ -50,7 +52,7 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->app->register(LaravelSeoGeoServiceProvider::class);
     }
 
-    /** What laravel-seo-geo can't know: the locales of the site and where the admin is. */
+    /** What depends on the config of Twill: the locales of the site, where the admin is, the medias of the settings. */
     protected function setTwillDefaults(): void
     {
         if (blank(config('seo-geo.locales'))) {
@@ -65,6 +67,12 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         }
 
         config(['seo-geo.features.not_found.ignore' => array_values(array_unique([...(array) config('seo-geo.features.not_found.ignore', []), ...$paths]))]);
+
+        // Twill drops the medias of a role without crops when the settings are saved.
+        config(['twill.settings.crops' => (array) config('twill.settings.crops') + [
+            'default_social_image' => ['default' => config('seo-geo.features.meta.og_image_crops.default') ?? [['name' => 'default', 'ratio' => 0]]],
+            'organization_logo' => ['default' => [['name' => 'free', 'ratio' => 0, 'minValues' => ['width' => 112, 'height' => 112]]]],
+        ]]);
     }
 
     public function packageBooted(): void
@@ -86,7 +94,8 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         $this->registerAdminRoutes();
 
         if (config('seo-geo.legacy-twill-navigation', true)) {
-            $this->registerNavigation();
+            // Once every provider has added the links of the app.
+            $this->app->booted(fn () => $this->registerNavigation());
         }
     }
 
@@ -153,51 +162,45 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         });
     }
 
+    /**
+     * The SEO entry, where the app keeps its own: in the twill-navigation
+     * config or in the TwillNavigation builder. Twill refuses the two
+     * together, so an empty config means the builder.
+     */
     protected function registerNavigation(): void
     {
+        $entry = $this->navigationEntry();
+
+        if (Config::get('twill-navigation', []) !== []) {
+            Config::set('twill-navigation.seo', $entry);
+
+            return;
+        }
+
+        $link = fn (array $item) => NavigationLink::make()
+            ->title($item['title'])
+            ->forRoute($item['route'], $item['params'] ?? [])
+            ->doNotAddSelfAsFirstChild();
+
+        TwillNavigation::addLink($link($entry)->setChildren(array_values(array_map($link, $entry['primary_navigation']))));
+    }
+
+    /** @return array{title: string, route: string, primary_navigation: array<string, array{title: string, route: string, params?: array<string, string>}>} */
+    protected function navigationEntry(): array
+    {
         $prefix = config('twill.admin_route_name_prefix', 'admin.');
-        $config = Config::get('twill-navigation', []);
+        $links = ['status' => ['title' => 'Checklist', 'route' => $prefix.'seo.status.index']];
 
-        $config['seo'] = [
-            'title' => 'SEO',
-            'route' => $prefix.'seo.status.index',
-            'primary_navigation' => [
-                'status' => [
-                    'title' => 'Checklist',
-                    'route' => $prefix.'seo.status.index',
-                ],
-            ],
-        ];
-
-        if ($this->app->make(FeatureRegistry::class)->isEnabled('sitemap')) {
-            $config['seo']['primary_navigation']['sitemapItems'] = [
-                'title' => 'Sitemap',
-                'route' => $prefix.'seo.sitemapItems.index',
-            ];
-        }
-
-        if ($this->app->make(FeatureRegistry::class)->isEnabled('redirects')) {
-            $config['seo']['primary_navigation']['redirects'] = [
-                'title' => 'Redirects',
-                'route' => $prefix.'seo.redirects.index',
-            ];
-        }
-
-        if ($this->app->make(FeatureRegistry::class)->isEnabled('not_found')) {
-            $config['seo']['primary_navigation']['notFoundUrls'] = [
-                'title' => '404',
-                'route' => $prefix.'seo.notFoundUrls.index',
-            ];
+        foreach (['sitemap' => ['sitemapItems', 'Sitemap'], 'redirects' => ['redirects', 'Redirects'], 'not_found' => ['notFoundUrls', '404']] as $feature => [$module, $title]) {
+            if ($this->app->make(FeatureRegistry::class)->isEnabled($feature)) {
+                $links[$module] = ['title' => $title, 'route' => $prefix."seo.{$module}.index"];
+            }
         }
 
         if (($group = $this->settingsGroup()) !== null) {
-            $config['seo']['primary_navigation']['settings'] = [
-                'title' => 'Settings',
-                'route' => $prefix.'app.settings.page',
-                'params' => ['group' => $group],
-            ];
+            $links['settings'] = ['title' => 'Settings', 'route' => $prefix.'app.settings.page', 'params' => ['group' => $group]];
         }
 
-        Config::set('twill-navigation', $config);
+        return ['title' => 'SEO', 'route' => $prefix.'seo.status.index', 'primary_navigation' => $links];
     }
 }
