@@ -5,51 +5,24 @@ namespace BrunosCode\TwillSeoGeo;
 use A17\Twill\Facades\TwillAppSettings;
 use A17\Twill\Facades\TwillCapsules;
 use A17\Twill\Services\Settings\SettingsGroup;
-use BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalUrl;
-use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
-use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
-use BrunosCode\TwillSeoGeo\Core\Hreflang\Hreflang;
-use BrunosCode\TwillSeoGeo\Core\IndexNow\IndexNow;
-use BrunosCode\TwillSeoGeo\Core\IndexNow\PendingUrls;
-use BrunosCode\TwillSeoGeo\Core\Llms\LlmsController;
-use BrunosCode\TwillSeoGeo\Core\Llms\LlmsSource;
-use BrunosCode\TwillSeoGeo\Core\Llms\ServeMarkdownPages;
-use BrunosCode\TwillSeoGeo\Core\NotFound\NotFoundLog;
-use BrunosCode\TwillSeoGeo\Core\NotFound\RecordNotFound;
-use BrunosCode\TwillSeoGeo\Core\Redirects\Commands\NginxRedirectsCommand;
-use BrunosCode\TwillSeoGeo\Core\Redirects\HandleRedirects;
-use BrunosCode\TwillSeoGeo\Core\Redirects\LinkedUrls;
-use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectResolver;
-use BrunosCode\TwillSeoGeo\Core\Redirects\RedirectSource;
-use BrunosCode\TwillSeoGeo\Core\Robots\NoindexOutsideIndexableEnvironments;
-use BrunosCode\TwillSeoGeo\Core\Robots\RobotsController;
-use BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature;
-use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapController;
-use BrunosCode\TwillSeoGeo\Core\Sitemap\SitemapSource;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
-use BrunosCode\TwillSeoGeo\Core\StructuredData\StructuredDataGraph;
+use BrunosCode\LaravelSeoGeo\Images\RecordImages as BaseRecordImages;
+use BrunosCode\LaravelSeoGeo\LaravelSeoGeoServiceProvider;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Http\Controllers\SeoStatusController;
-use BrunosCode\TwillSeoGeo\IndexNow\Commands\IndexNowCommand;
-use BrunosCode\TwillSeoGeo\IndexNow\IndexNowFeature;
-use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
-use BrunosCode\TwillSeoGeo\Llms\LlmsFeature;
-use BrunosCode\TwillSeoGeo\NotFound\DatabaseNotFoundLog;
-use BrunosCode\TwillSeoGeo\Redirects\DatabaseRedirectSource;
-use BrunosCode\TwillSeoGeo\Redirects\Listeners\RedirectChangedUrl;
-use BrunosCode\TwillSeoGeo\Sitemap\Commands\SyncSitemapCommand;
-use BrunosCode\TwillSeoGeo\Sitemap\DatabaseSitemapSource;
-use BrunosCode\TwillSeoGeo\Sitemap\Events\SitemapUrlChanged;
-use Illuminate\Contracts\Http\Kernel;
+use BrunosCode\TwillSeoGeo\Images\RecordImages;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
+/**
+ * The Twill side of laravel-seo-geo, which answers the public URLs: its
+ * provider is registered here and not discovered, so it always starts from
+ * this package's config.
+ */
 class TwillSeoGeoServiceProvider extends PackageServiceProvider
 {
     public function configurePackage(Package $package): void
@@ -58,9 +31,6 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
             ->name('twill-seo-geo')
             ->hasConfigFile('seo-geo')
             ->hasViews()
-            ->hasCommand(SyncSitemapCommand::class)
-            ->hasCommand(NginxRedirectsCommand::class)
-            ->hasCommand(IndexNowCommand::class)
             ->hasInstallCommand(function (InstallCommand $command) {
                 // Not publish(): it would look for the tag with the package name before it.
                 $command->publishConfigFile()->endWith(
@@ -71,18 +41,30 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
-        $this->app->scoped(SiteDefaults::class, fn ($app) => $app->make(config('seo-geo.features.head.site_defaults', ConfigSiteDefaults::class)));
-        $this->app->scoped(SeoContext::class);
-        $this->app->bind(SitemapSource::class, fn ($app) => $app->make(config('seo-geo.features.sitemap.source', DatabaseSitemapSource::class)));
-        $this->app->bind(Hreflang::class, fn () => new Hreflang(config('seo-geo.features.hreflang', [])));
-        $this->app->bind(StructuredDataGraph::class, fn ($app) => new StructuredDataGraph($app->make(SiteDefaults::class), $app->make(Hreflang::class), config('seo-geo.features.structured_data', [])));
-        $this->app->bind(CanonicalUrl::class, fn () => new CanonicalUrl(config('seo-geo.features.canonical', [])));
-        $this->app->bind(RedirectSource::class, fn ($app) => $app->make(config('seo-geo.features.redirects.source', DatabaseRedirectSource::class)));
-        $this->app->bind(LlmsSource::class, fn ($app) => $app->make(config('seo-geo.features.llms.source', DatabaseLlmsSource::class)));
-        $this->app->bind(IndexNow::class, fn () => new IndexNow((array) config('seo-geo.features.indexnow', [])));
-        $this->app->scoped(PendingUrls::class);
-        $this->app->bind(NotFoundLog::class, fn ($app) => $app->make(config('seo-geo.features.not_found.log', DatabaseNotFoundLog::class)));
-        $this->app->bind(RedirectResolver::class, fn ($app) => new RedirectResolver($app->make(RedirectSource::class), new LinkedUrls, $this->redirectLocales()));
+        // The image sitemap and the alt text advice read the Twill medias.
+        $this->app->bind(BaseRecordImages::class, RecordImages::class);
+
+        // Before any provider boots, once the config of Twill is there.
+        $this->app->isBooted() ? $this->setTwillDefaults() : $this->app->booting(fn () => $this->setTwillDefaults());
+
+        $this->app->register(LaravelSeoGeoServiceProvider::class);
+    }
+
+    /** What laravel-seo-geo can't know: the locales of the site and where the admin is. */
+    protected function setTwillDefaults(): void
+    {
+        if (blank(config('seo-geo.locales'))) {
+            config(['seo-geo.locales' => array_values(array_filter((array) config('translatable.locales'), 'is_string'))]);
+        }
+
+        $admin = trim((string) config('twill.admin_app_path', 'admin'), '/');
+        $paths = $admin !== '' ? [$admin, $admin.'/*'] : [];
+
+        if (config('seo-geo.features.redirects.except') === null) {
+            config(['seo-geo.features.redirects.except' => $paths]);
+        }
+
+        config(['seo-geo.features.not_found.ignore' => array_values(array_unique([...(array) config('seo-geo.features.not_found.ignore', []), ...$paths]))]);
     }
 
     public function packageBooted(): void
@@ -93,19 +75,13 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
 
         Blade::include('twill-seo-geo::fields.metadata', 'seoGeoFields');
         Blade::include('twill-seo-geo::fields.settings', 'seoGeoSettings');
-        Blade::componentNamespace('BrunosCode\\TwillSeoGeo\\Core\\View\\Components', 'seo-geo');
 
         // The view of the SEO settings section: Twill reads it from the app.
         $this->publishes([
             __DIR__.'/../resources/stubs/settings-metadata.blade.php' => resource_path('views/twill/settings/seo/metadata.blade.php'),
         ], 'seo-geo-settings');
 
-        $this->registerPublicRoutes();
-        $this->registerSitemap();
-        $this->registerRedirects();
-        $this->registerLlms();
-        $this->registerIndexNow();
-        $this->registerNotFound();
+        $this->registerCapsules();
         $this->registerSettingsGroup();
         $this->registerAdminRoutes();
 
@@ -114,137 +90,21 @@ class TwillSeoGeoServiceProvider extends PackageServiceProvider
         }
     }
 
-    protected function registerPublicRoutes(): void
+    /** The listings of the SEO section, Twill modules of the package. */
+    protected function registerCapsules(): void
     {
-        if (! $this->app->make(FeatureRegistry::class)->isEnabled('robots')) {
-            return;
+        foreach (['sitemap' => 'SitemapItems', 'redirects' => 'Redirects', 'not_found' => 'NotFoundUrls'] as $feature => $capsule) {
+            if ($this->app->make(FeatureRegistry::class)->isEnabled($feature)) {
+                TwillCapsules::registerPackageCapsule(
+                    $capsule,
+                    'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\'.$capsule,
+                    __DIR__.'/Twill/Capsules/'.$capsule,
+                    null,
+                    true,
+                    false,
+                );
+            }
         }
-
-        $this->app->make(Router::class)
-            ->get('robots.txt', RobotsController::class)
-            ->name(RobotsFeature::ROUTE);
-
-        // Global, so it also covers the responses outside the web group.
-        if (config('seo-geo.features.robots.noindex_header', true)) {
-            $this->app->make(Kernel::class)->pushMiddleware(NoindexOutsideIndexableEnvironments::class);
-        }
-    }
-
-    protected function registerSitemap(): void
-    {
-        if (! $this->app->make(FeatureRegistry::class)->isEnabled('sitemap')) {
-            return;
-        }
-
-        $router = $this->app->make(Router::class);
-        $router->get('sitemap.xml', [SitemapController::class, 'index'])->name(SitemapController::INDEX_ROUTE);
-        $router->get('sitemap-{locale}.xml', [SitemapController::class, 'locale'])
-            ->where('locale', '[A-Za-z_-]+')
-            ->name(SitemapController::LOCALE_ROUTE);
-
-        // The listing of the URLs, a Twill module of the package.
-        TwillCapsules::registerPackageCapsule(
-            'SitemapItems',
-            'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\SitemapItems',
-            __DIR__.'/Twill/Capsules/SitemapItems',
-            null,
-            true,
-            false,
-        );
-    }
-
-    protected function registerRedirects(): void
-    {
-        if (! $this->app->make(FeatureRegistry::class)->isEnabled('redirects')) {
-            return;
-        }
-
-        if (config('seo-geo.features.redirects.except') === null) {
-            $admin = trim((string) config('twill.admin_app_path', 'admin'), '/');
-            config(['seo-geo.features.redirects.except' => $admin !== '' ? [$admin, $admin.'/*'] : []]);
-        }
-
-        // Global and before the routing: also URLs no route answers any more.
-        if (config('seo-geo.features.redirects.middleware', true)) {
-            $this->app->make(Kernel::class)->pushMiddleware(HandleRedirects::class);
-        }
-
-        Event::listen(SitemapUrlChanged::class, RedirectChangedUrl::class);
-
-        TwillCapsules::registerPackageCapsule(
-            'Redirects',
-            'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\Redirects',
-            __DIR__.'/Twill/Capsules/Redirects',
-            null,
-            true,
-            false,
-        );
-    }
-
-    protected function registerLlms(): void
-    {
-        if (! $this->app->make(FeatureRegistry::class)->isEnabled('llms')) {
-            return;
-        }
-
-        $this->app->make(Router::class)->get('llms.txt', LlmsController::class)->name(LlmsFeature::ROUTE);
-
-        // Global and before the routing: the app's routes don't know the .md URLs.
-        if (config('seo-geo.features.llms.markdown_pages', true)) {
-            $this->app->make(Kernel::class)->pushMiddleware(ServeMarkdownPages::class);
-        }
-    }
-
-    protected function registerIndexNow(): void
-    {
-        if (! $this->app->make(FeatureRegistry::class)->isEnabled('indexnow')) {
-            return;
-        }
-
-        $key = $this->app->make(IndexNow::class)->key();
-
-        // The key file proves the site is ours.
-        if (IndexNow::isValidKey($key)) {
-            $this->app->make(Router::class)
-                ->get("{$key}.txt", fn () => response($key, 200, ['Content-Type' => 'text/plain; charset=UTF-8']))
-                ->name(IndexNowFeature::KEY_ROUTE);
-        }
-
-        // One submission per request or command, once it is answered.
-        $this->app->terminating(fn () => $this->app->make(PendingUrls::class)->flush());
-    }
-
-    protected function registerNotFound(): void
-    {
-        if (! $this->app->make(FeatureRegistry::class)->isEnabled('not_found')) {
-            return;
-        }
-
-        $admin = trim((string) config('twill.admin_app_path', 'admin'), '/');
-
-        if ($admin !== '') {
-            config(['seo-geo.features.not_found.ignore' => [...(array) config('seo-geo.features.not_found.ignore', []), $admin, $admin.'/*']]);
-        }
-
-        // Global: the 404s of URLs no route answers are the ones that matter.
-        $this->app->make(Kernel::class)->pushMiddleware(RecordNotFound::class);
-
-        TwillCapsules::registerPackageCapsule(
-            'NotFoundUrls',
-            'BrunosCode\\TwillSeoGeo\\Twill\\Capsules\\NotFoundUrls',
-            __DIR__.'/Twill/Capsules/NotFoundUrls',
-            null,
-            true,
-            false,
-        );
-    }
-
-    /** @return list<string> */
-    protected function redirectLocales(): array
-    {
-        $locales = config('seo-geo.features.redirects.locales') ?? config('translatable.locales') ?? [config('app.locale')];
-
-        return array_values(array_filter(array_map(fn ($locale) => is_string($locale) ? $locale : null, (array) $locales)));
     }
 
     /**

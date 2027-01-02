@@ -1,9 +1,9 @@
 <?php
 
-use BrunosCode\TwillSeoGeo\Core\Head\HeadFeature;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Head\HeadFeature;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\SeoData;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\PlainArticle;
 use Illuminate\Support\Facades\Blade;

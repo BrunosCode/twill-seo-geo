@@ -4,8 +4,8 @@ namespace BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Repositories;
 
 use A17\Twill\Models\Contracts\TwillModelContract;
 use A17\Twill\Repositories\ModuleRepository;
-use BrunosCode\TwillSeoGeo\Core\IndexNow\PendingUrls;
-use BrunosCode\TwillSeoGeo\Llms\DatabaseLlmsSource;
+use BrunosCode\LaravelSeoGeo\IndexNow\PendingUrls;
+use BrunosCode\LaravelSeoGeo\Llms\DatabaseLlmsSource;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;
 
 class SitemapItemRepository extends ModuleRepository

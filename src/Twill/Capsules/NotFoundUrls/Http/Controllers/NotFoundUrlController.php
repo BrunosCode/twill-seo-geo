@@ -6,7 +6,7 @@ use A17\Twill\Http\Controllers\Admin\ModuleController;
 use A17\Twill\Services\Listings\Columns\Link;
 use A17\Twill\Services\Listings\Columns\Text;
 use A17\Twill\Services\Listings\TableColumns;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\NotFoundUrls\Models\NotFoundUrl;
 use BrunosCode\TwillSeoGeo\Twill\Concerns\EscapesListing;
 

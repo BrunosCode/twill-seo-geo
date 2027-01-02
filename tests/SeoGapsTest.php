@@ -1,6 +1,6 @@
 <?php
 
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Meta\SeoGaps;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Controllers\ArticleListingController;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;

@@ -16,6 +16,8 @@ In a Twill site the SEO work is spread out: a metadata package for the form fiel
 
 This package keeps the parts together and reads them all from the same records. A model says which public URLs it has; the sitemap, hreflang, redirects, IndexNow and `llms.txt` follow from there. **SEO → Checklist** in the admin shows what each model still misses.
 
+The public side (head tags, sitemap, redirects, `robots.txt`, `llms.txt`) is [laravel-seo-geo](https://github.com/BrunosCode/laravel-seo-geo), installed as a dependency. This package adds the Twill side: the form fields, the medias, the settings, the listings and the checklist page.
+
 ```
                       Twill record
           ┌────────────────┴────────────────┐
@@ -60,8 +62,7 @@ This package keeps the parts together and reads them all from the same records. 
 | Laravel | PHP | Twill |
 |---------|-----|-------|
 | 13.x | 8.3+ | 3.6+ |
-| 12.x | 8.2+ | 3.5.3+ |
-| 11.x | 8.2+ | 3.3+ |
+| 12.x | 8.3+ | 3.5.3+ |
 
 ## Installation
 
@@ -76,6 +77,10 @@ php artisan migrate
 
 The install command publishes `config/seo-geo.php` and the view of **SEO → Settings** (`resources/views/twill/settings/seo/metadata.blade.php`). The migrations run from the package, without publishing them.
 
+Don't run `seo-geo:install`, the install command of `laravel-seo-geo`: its config and its migrations are for an app without Twill.
+
+Fill the sitemap before the editors save (`php artisan seo-geo:sitemap:sync`, see [Quick Start](#quick-start)): a page saved for the first time counts as new, and switches off a redirect from its URL.
+
 Then check `robots.txt`: delete `public/robots.txt`, which the web server would serve before the package's, and write the production one in `resources/robots/production.txt`. See [robots.txt](#robotstxt).
 
 ## Quick Start
@@ -89,8 +94,8 @@ use A17\Twill\Models\Behaviors\HasMedias;
 use A17\Twill\Models\Behaviors\HasSlug;
 use A17\Twill\Models\Behaviors\HasTranslation;
 use A17\Twill\Models\Model;
-use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
-use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\LaravelSeoGeo\Head\ProvidesSeoData;
+use BrunosCode\LaravelSeoGeo\Sitemap\Linkable;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 use DateTimeInterface;
 
@@ -162,7 +167,7 @@ public function getForm(TwillModelContract $model): Form
 The front-end controller names the page, and the layout prints its tags:
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
 
 app(SeoContext::class)->for($page);
 ```
@@ -236,7 +241,7 @@ Title, description, noindex/nofollow, canonical, Open Graph and Twitter card for
 ```php
 // The model
 use A17\Twill\Models\Behaviors\HasMedias;
-use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
+use BrunosCode\LaravelSeoGeo\Head\ProvidesSeoData;
 use BrunosCode\TwillSeoGeo\Meta\Models\Behaviours\HasSeoMetadata;
 
 class Page extends Model implements ProvidesSeoData // for the head tags
@@ -355,14 +360,14 @@ Any object implementing `ProvidesSeoData` works; for a page without a model, `ap
 **Fallbacks**, as in twill-metadata:
 
 - Title: the meta title, else the model's `title` column, a separator (` - `) and the site name.
-- Description: the meta description, else nothing (`fallbacks.description` can name a column).
+- Description: the meta description, else the column named by `fallbacks.description`, else the site's default description. Without any, no tag.
 - Open Graph title and description: the meta ones. Type and card: the model's `metadataDefaultOgType` and `metadataDefaultCardType`, else `website` and no card.
 - Image: the og_image, else the image of the `og_image` fallback (`['role' => ..., 'crop' => ...]`), else the model's first image, else the first image of its blocks, else the site's default image.
 - Canonical: the field, else the URL of the page without query string (see [Canonical](#canonical)).
 
 A model changes its fallbacks with a `$metadataFallbacks` property, merged with `seo-geo.features.meta.fallbacks`.
 
-**Site name, default image and X handle** come from the Twill settings section of twill-metadata, `seo.metadata` (`site_title`, `default_social_image`, `site_twitter`), so an app moving from twill-metadata keeps its settings. They are edited in **SEO → Settings**: the package registers the settings group (named by `seo-geo.features.head.settings_section`) when Twill settings are enabled and the app has its view. The install command publishes it; to publish it alone:
+**Site name, default description, default image and X handle** come from the Twill settings section of twill-metadata, `seo.metadata` (`site_title`, `default_social_image`, `site_twitter`, plus `default_description`), so an app moving from twill-metadata keeps its settings. They are edited in **SEO → Settings**: the package registers the settings group (named by `seo-geo.features.head.settings_section`) when Twill settings are enabled and the app has its view. The install command publishes it; to publish it alone:
 
 ```bash
 php artisan vendor:publish --tag=seo-geo-settings
@@ -370,7 +375,11 @@ php artisan vendor:publish --tag=seo-geo-settings
 
 It writes `resources/views/twill/settings/seo/metadata.blade.php` (`@seoGeoSettings`, with the `@twillBlock…` directives Twill needs). An app that registered the `seo` group itself, as twill-metadata asks, removes that registration: the group would also appear under Settings.
 
-Without the section, or with a value left empty, they come from `seo-geo.features.head` (`site_name`, else `app.name`; `default_image`; `twitter_site`), a string or an array keyed by locale. `site_defaults` swaps the class that reads them.
+Without the section, or with a value left empty, they come from `seo-geo.features.head` (`site_name`, else `app.name`; `default_description`; `default_image`; `twitter_site`), a string or an array keyed by locale. `site_defaults` swaps the class that reads them.
+
+The default description is for the pages without one, such as the home. Search engines see the same text on all of them, so the advice still asks for one.
+
+**Inertia.** On a client-side visit the layout is not rendered again, so the tags must travel with the page. `app(SeoContext::class)->tags()` gives the same tags as data: see [Head Tags](https://github.com/BrunosCode/laravel-seo-geo#head-tags) of `laravel-seo-geo` for the setup with Inertia 3, 2 and 1.
 
 **Differences from twill-metadata and SEOTools**, to check when comparing the `<head>` before and after the switch: `og:type` prints the value (`website`) instead of the label (`Website`); `og:url` is the canonical; `og:site_name`, `twitter:card` and `twitter:site` are printed when set.
 
@@ -390,7 +399,7 @@ The checklist checks that the site name and default image are set, which tools t
 
 ## Canonical
 
-Without a canonical in the SEO fields, a page's canonical (and `og:url`) is its URL without query string, so tracking parameters, `?_charset_=` or an internal search don't make duplicates of it. Two kinds of parameters stay:
+Without a canonical in the SEO fields, a page's canonical (and `og:url`) is its URL on `APP_URL` without query string, so tracking parameters, `?_charset_=` or an internal search don't make duplicates of it. Two kinds of parameters stay:
 
 - the pagination parameter, only for the pages after the first (`?page=2`): paginated pages keep their own canonical, as Google recommends;
 - the parameters in `query_parameters`, when not empty, in the order of the config: for parameters that make a different page worth indexing. Never tracking parameters.
@@ -398,11 +407,14 @@ Without a canonical in the SEO fields, a page's canonical (and `og:url`) is its 
 ```php
 'canonical' => [
     'enabled' => true,
-    'class' => BrunosCode\TwillSeoGeo\Core\Canonical\CanonicalFeature::class,
+    'class' => BrunosCode\LaravelSeoGeo\Canonical\CanonicalFeature::class,
     'pagination_parameter' => 'page', // null: pagination doesn't count
     'query_parameters' => ['country'],
+    'hosts' => [], // the other hosts of the site, such as a domain per language
 ],
 ```
+
+A page opened on another host, by IP or behind a proxy names the URL on `APP_URL`, except on the hosts listed in `hosts`.
 
 Switched off, the canonical is the full URL of the request. The checklist shows which parameters it keeps.
 
@@ -437,7 +449,7 @@ The same links, with the same codes and x-default, go in the sitemap (`xhtml:lin
 ],
 ```
 
-x-default is left out when the page has no URL in its locale. The checklist checks that every locale of `translatable.locales` has a valid code and that x-default is one of them, and, per model, `Linkable` and `ProvidesSeoData`.
+x-default is left out when the page has no URL in its locale. The checklist checks that every locale of the site has a valid code and that x-default is one of them, and, per model, `Linkable` and `ProvidesSeoData`.
 
 ## Structured Data
 
@@ -524,8 +536,8 @@ The images of a page, for the image sitemap and the alt text advice:
 | implements `ProvidesSeoImages` | what `seoImages()` returns: `new SeoImage($url, $alt)`, in the current locale |
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Images\ProvidesSeoImages;
-use BrunosCode\TwillSeoGeo\Core\Images\SeoImage;
+use BrunosCode\LaravelSeoGeo\Images\ProvidesSeoImages;
+use BrunosCode\LaravelSeoGeo\Images\SeoImage;
 
 class Product extends Model implements ProvidesSeoImages
 {
@@ -544,12 +556,12 @@ The checklist checks the alt texts and the column, and per model `HasMedias` or 
 
 ## Sitemap
 
-`/sitemap.xml` is an index of one sitemap per locale (`/sitemap-en.xml`...). Each URL lists the same page in the other locales (`xhtml:link`, with the codes and x-default of [hreflang](#hreflang)) and its last modification.
+`/sitemap.xml` is an index of one sitemap per locale (`/sitemap-en.xml`...). Past `max_urls`, 10,000 by default, a locale gets a second one (`/sitemap-en.2.xml`). Each URL lists the same page in the other locales (`xhtml:link`, with the codes and x-default of [hreflang](#hreflang)) and its last modification.
 
 The URLs come from the records: a model implements `Linkable` and its repository uses `HandleSitemap`.
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Sitemap\Linkable;
+use BrunosCode\LaravelSeoGeo\Sitemap\Linkable;
 
 class Page extends Model implements Linkable
 {
@@ -617,6 +629,7 @@ flowchart TD
     D --> F
     E --> F{For each locale: row and URL}
     F -- "URL, no row" --> G["Create the row, published<br/>(in the sitemap)"]
+    G --> G2["Fire SitemapUrlAdded, except from the command<br/>(a redirect from the URL stops)"]
     F -- "row, same URL" --> H[Update last_modified_at]
     F -- "row, different URL" --> I["Fire SitemapUrlChanged<br/>(old URL, new URL, wasIncluded)"]
     I --> R["301 from the old URL<br/>(see Redirects)"]
@@ -626,36 +639,33 @@ flowchart TD
 
 `SitemapUrlChanged` (record, locale, old and new URL, `wasIncluded` = the row was in the sitemap) fires only for a URL that was public: the record had a row, so it was visible at its last sync. A page not visible before (unpublished, not published in that locale, new) fires nothing; so does a page that stops being visible, whose rows are deleted: when it comes back with another URL, there is no old URL to follow. The package listens to it to [redirect the old URL](#redirects).
 
-`seo-geo.features.sitemap.source` swaps where the URLs come from (a class implementing `Core\Sitemap\SitemapSource`). The checklist checks the table, the routes, a static `public/sitemap.xml`, and for each model `Linkable` and `HandleSitemap`.
+`seo-geo.features.sitemap.source` swaps where the URLs come from (a class implementing `BrunosCode\LaravelSeoGeo\Sitemap\SitemapSource`). The checklist checks the table, the routes, a static `public/sitemap.xml`, and for each model `Linkable` and `HandleSitemap`.
 
 ## IndexNow
 
 [IndexNow](https://www.indexnow.org) tells Bing, Yandex, Seznam, Naver and the other engines that share it which URLs changed, so they crawl them at once instead of at their next visit. Google doesn't use it: it reads the sitemap.
 
-It is **off by default**, because it calls an external service. Turn it on per environment in the published config:
+It is **off by default**, because it calls an external service. Turn it on in the `.env` of the site:
 
-```php
-'indexnow' => [
-    'enabled' => env('SEO_GEO_INDEXNOW', false),
-    'key' => env('SEO_GEO_INDEXNOW_KEY'), // php -r "echo bin2hex(random_bytes(16));"
-    'environments' => null, // null: robots.indexable_environments (production)
-    // ...
-],
+```dotenv
+SEO_GEO_INDEXNOW=true
+# php -r "echo bin2hex(random_bytes(16));"
+SEO_GEO_INDEXNOW_KEY=
 ```
 
-The key (8–128 letters, digits or dashes) proves the site is yours: the package serves it at `/{key}.txt`. It submits only where all three hold: enabled, a valid key, an environment of `environments`; elsewhere it collects nothing.
+The key (8–128 letters, digits or dashes) proves the site is yours: the package serves it at `/{key}.txt`. It submits only where all three hold: enabled, a valid key, an environment of `environments` (by default `robots.indexable_environments`); elsewhere it collects nothing.
 
 What is submitted, from the [sync of the sitemap](#how-the-sitemap-urls-are-updated):
 
 | Change | Submitted |
 | --- | --- |
 | a URL enters the sitemap (record created, published, published in a locale) | the URL |
-| a record is saved and its URL or last modification changes | the URL, and the old one when it changed |
+| a record is saved and its URL or last modification changes | the URL, and the old one when it changed; not when an editor left the URL out of the sitemap |
 | a URL leaves the sitemap (unpublished, deleted, noindex) | the URL, so the engines see it is gone |
 | an editor publishes or unpublishes a URL in SEO → Sitemap | the URL |
 | `seo-geo:sitemap:sync` | every URL it adds, changes or removes |
 
-The URLs of a request or a command are submitted together when it ends, after the response: one request per host and per 10,000 URLs. With `queue_connection` (and `queue`) the submission goes to a worker instead. A failure is reported (`report()`) and doesn't touch the save.
+The URLs of a request, a command or a queued job are submitted together when it ends, after the response: one request per host and per 10,000 URLs. With `queue_connection` (and `queue`) the submission goes to a worker instead. A failure is reported (`report()`) and doesn't touch the save.
 
 ```bash
 php artisan seo-geo:indexnow https://www.example.com/en/about   # some URLs
@@ -700,7 +710,7 @@ The record's SEO accordion lists the redirects linked to it in a read-only Twill
 
 **Checks.** The checklist checks the table, says who answers the redirects, and lists redirects to a record without a URL (404), duplicates (only the oldest works), loops (the browser gives up) and chains (each hop costs a request: point the first redirect to the last destination).
 
-`seo-geo.features.redirects.source` swaps where the redirects come from (a class implementing `Core\Redirects\RedirectSource`).
+`seo-geo.features.redirects.source` swaps where the redirects come from (a class implementing `BrunosCode\LaravelSeoGeo\Redirects\RedirectSource`).
 
 **Not covered:** patterns or regular expressions, redirects per domain or per country (the `country` column of some tables is ignored), 410 Gone, import and export of spreadsheets.
 
@@ -718,6 +728,7 @@ Every write ends by forgetting the cached redirects, so the middleware reads the
 | Publish switch, bulk publish / unpublish | listing (`afterUpdateBasic`) | `published`: unpublished redirects don't answer |
 | Delete, bulk delete, restore | listing (`afterDelete`, `afterRestore`) | soft delete and back |
 | A public URL of a record changes | `RedirectChangedUrl` | see [How a URL Change Updates the Redirects](#how-a-url-change-updates-the-redirects) |
+| A page goes public at a URL with a redirect | `FreeAddedUrl` | the page wins: a redirect to a record is deleted, one to a fixed path is switched off. Not from `seo-geo:sitemap:sync`, which can't tell a new page from one already online; the checklist lists the redirects that hide a page |
 | Record deleted, unpublished, or not visible in a locale any more | — | nothing: its redirects stay and answer 404 (listed by the checklist) until it comes back or they are changed |
 | `$redirect->save()` / `delete()` in code | model events | as the form, without the validation |
 | Query on the table (`Redirect::query()->update()`, import, SQL) | — | not seen: forget the cache with `DatabaseRedirectSource::forget()` |
@@ -762,8 +773,10 @@ flowchart TD
     B -- no --> Z[Nothing]
     B -- yes --> C{"Same path?<br/>(only the host changed)"}
     C -- yes --> Z
-    C -- no --> D["Delete the redirects from the new path<br/>(they would hide the page, or loop)"]
-    D --> E["Fixed redirects to the old path<br/>→ linked to the record, in that locale<br/>(no chain)"]
+    C -- no --> D["Stop the redirects from the new path<br/>(they would hide the page, or loop)"]
+    D --> T{"Another page is at the old URL?"}
+    T -- yes --> Z2["No redirect: that page answers"]
+    T -- no --> E["Fixed redirects to the old path<br/>→ linked to the record, in that locale<br/>(no chain)"]
     E --> F{"A redirect from the old path?"}
     F -- yes --> G["It leads to the record, in that locale:<br/>published, 301, destination emptied"]
     F -- no --> H["Create old path → record, in that locale:<br/>published, 301"]
@@ -773,10 +786,10 @@ flowchart TD
 | --- | --- |
 | no redirect from the old URL | `old → record (locale)` created |
 | a redirect from the old URL (an editor's, or an older change) | it now leads to the record, published, 301 |
-| fixed redirects leading to the old URL (`/campaign → old`) | they lead to the record: no chain |
+| fixed redirects leading to the old URL (`/campaign → old`), also written as an absolute URL on `APP_URL` | they lead to the record: no chain |
 | redirects already leading to the record | nothing: they follow its new URL |
-| a redirect from the new URL (the page goes back to an old title) | deleted: it would hide the page, or loop |
-| fixed redirects to an absolute URL of the old page | left alone: the checklist shows the chain |
+| a redirect from the new URL (the page goes back to an old title) | it would hide the page, or loop: deleted when it leads to a record, switched off when an editor gave it a fixed destination |
+| another page already at the old URL (two records that swap their slugs) | no redirect: that page answers |
 | redirects "in every locale" | left alone |
 
 Not followed, so no redirect: a page that wasn't public (draft, unpublished, new, not visible in that locale), a page that stops being visible (its URL leaves the sitemap; if it comes back with another URL, there is no old URL to follow), and changes the repository doesn't see until the next sync (`seo-geo:sitemap:sync`).
@@ -817,7 +830,7 @@ A global, terminable middleware counts them after the response is sent, so the v
 | Rows deleted in the listing | gone until the path is hit again |
 | Query on the redirects table | nothing: the rows stay until deleted |
 
-The checklist flags the paths with at least `hits_to_check` hits. `log` swaps where they are counted (a class implementing `Core\NotFound\NotFoundLog`).
+The checklist flags the paths with at least `hits_to_check` hits. `log` swaps where they are counted (a class implementing `BrunosCode\LaravelSeoGeo\NotFound\NotFoundLog`).
 
 **Security.** The paths and referers come from any visitor. Twill 3 listings render cells as HTML and escape the title only inside the edit link, so the package's listings escape their values themselves (`Twill\Concerns\EscapesListing`): an app that shows these tables in its own listings has to do the same.
 
@@ -872,8 +885,8 @@ Source: <https://www.example.com/en/about-us>
 The title is the page name, the quote its description. The body comes from the model, in the page's locale:
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Llms\Markdown;
-use BrunosCode\TwillSeoGeo\Core\Llms\ProvidesMarkdown;
+use BrunosCode\LaravelSeoGeo\Llms\Markdown;
+use BrunosCode\LaravelSeoGeo\Llms\ProvidesMarkdown;
 
 class Page extends Model implements Linkable, ProvidesMarkdown, ProvidesSeoData
 {
@@ -889,18 +902,30 @@ A model without `ProvidesMarkdown` gets the title and the description only. `Mar
 
 The head of an indexable page links its Markdown version (`<link rel="alternate" type="text/markdown">`), only when the page is in the current locale at its own canonical URL, as hreflang does. `markdown_pages => false` turns off the versions, the middleware and the link.
 
-The checklist checks the sitemap, the route, a static `public/llms.txt`, the summary and that the locale has pages, links llms.txt and a page in Markdown, and per model checks `Linkable` (listed) and `ProvidesMarkdown` (body, else `Partial`), showing the model's section. `source` swaps where the links and the Markdown come from (a class implementing `Core\Llms\LlmsSource`).
+The checklist checks the sitemap, the route, a static `public/llms.txt`, the summary and that the locale has pages, links llms.txt and a page in Markdown, and per model checks `Linkable` (listed) and `ProvidesMarkdown` (body, else `Partial`), showing the model's section. `source` swaps where the links and the Markdown come from (a class implementing `BrunosCode\LaravelSeoGeo\Llms\LlmsSource`).
 
 ## robots.txt
 
 `/robots.txt` is served by the package:
 
-- in the `indexable_environments` (default `production`), the content of `file` (default `resources/robots/production.txt`);
+- in the `indexable_environments` (default `production`), the content of `file` (default `resources/robots/production.txt`), or every crawler allowed without the file, plus the link to the sitemap (`sitemap`, unless the file has its own);
 - everywhere else, `Disallow: /` for every crawler, so staging sites stay out of search results.
 
 Outside the indexable environments every Laravel response also gets `X-Robots-Tag: noindex` (`noindex_header`): `Disallow` only stops crawling, and a staging URL linked from elsewhere could still be indexed. A header the app sets keeps its directives. Files the web server serves directly (`public/`) don't pass through Laravel: add the header in the web server's staging config if they matter.
 
 Delete `public/robots.txt` if you have one: the web server serves it before Laravel. The checklist flags it.
+
+**nginx.** Many Laravel vhosts have a `location = /robots.txt` block. Without the static file, nginx gets the right content from Laravel through `error_page` but keeps the **404** status, and crawlers ignore the rules. Add `try_files`:
+
+```nginx
+location = /robots.txt {
+    access_log off;
+    log_not_found off;
+    try_files $uri /index.php?$query_string;
+}
+```
+
+Where the site is indexable, the checklist asks the public URL for its status (`check_public_url`).
 
 ### AI Crawlers
 
@@ -927,9 +952,11 @@ The list in `bots` is dated (December 2026): crawlers are added and renamed, che
 'features' => [
     'robots' => [
         'enabled' => true,
-        'class' => BrunosCode\TwillSeoGeo\Core\Robots\RobotsFeature::class,
+        'class' => BrunosCode\LaravelSeoGeo\Robots\RobotsFeature::class,
         'indexable_environments' => ['production'],
         'file' => resource_path('robots/production.txt'),
+        'sitemap' => true,
+        'check_public_url' => true,
         'noindex_header' => true,
     ],
 ],
@@ -937,11 +964,11 @@ The list in `bots` is dated (December 2026): crawlers are added and renamed, che
 
 ## Writing Your Own Feature
 
-A feature is a class implementing `BrunosCode\TwillSeoGeo\Core\Status\Feature`, listed in `seo-geo.features`. Extend `BaseFeature` to get `key()`, `isEnabled()` and the options of its config entry:
+A feature is a class implementing `BrunosCode\LaravelSeoGeo\Status\Feature`, listed in `seo-geo.features`. Extend `BaseFeature` to get `key()`, `isEnabled()` and the options of its config entry:
 
 ```php
-use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
-use BrunosCode\TwillSeoGeo\Core\Status\Check;
+use BrunosCode\LaravelSeoGeo\Status\BaseFeature;
+use BrunosCode\LaravelSeoGeo\Status\Check;
 
 class SearchPageFeature extends BaseFeature
 {
@@ -979,8 +1006,10 @@ Everything is in `config/seo-geo.php`, with a comment on each option:
 | Key | What it holds |
 | --- | --- |
 | `legacy-twill-navigation` | whether the package adds its own SEO entry to the Twill navigation |
+| `locales` | the locales of the public site; empty: `translatable.locales` |
 | `features` | an entry per feature: `enabled`, its `class`, and its options, described in the sections above |
 | `models` | the models the checklist inspects and the sitemap command syncs |
+| `table_models` | the classes of the SEO listings, to extend them |
 
 `enabled => false` turns a feature off. All are on by default except [IndexNow](#indexnow), which calls an external service.
 

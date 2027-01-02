@@ -7,6 +7,16 @@
     'translated' => true,
 ])
 
+@formField('input', [
+    'name' => 'default_description',
+    'label' => 'Default description',
+    'type' => 'textarea',
+    'rows' => 2,
+    'note' => 'For the pages without a meta description, such as the home',
+    'textLimit' => '160',
+    'translated' => true,
+])
+
 @formField('medias', [
     'name' => 'default_social_image',
     'label' => 'Default social image',
@@ -103,7 +113,7 @@
 ])
 
 {{-- The text of /llms.txt over its links: empty fields use seo-geo.features.llms. --}}
-@if (app(\BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry::class)->isEnabled('llms'))
+@if (app(\BrunosCode\LaravelSeoGeo\Status\FeatureRegistry::class)->isEnabled('llms'))
 @formField('input', [
     'name' => 'llms_summary',
     'label' => 'llms.txt summary',
@@ -122,7 +132,7 @@
 @endif
 
 {{-- The codes of the webmaster tools, printed in the head: empty fields use seo-geo.features.head.verification. --}}
-@foreach (\BrunosCode\TwillSeoGeo\Core\Head\Verification::SERVICES as $seoGeoService => [$seoGeoMeta, $seoGeoLabel])
+@foreach (\BrunosCode\LaravelSeoGeo\Head\Verification::SERVICES as $seoGeoService => [$seoGeoMeta, $seoGeoLabel])
     @formField('input', [
         'name' => 'verification_'.$seoGeoService,
         'label' => $seoGeoLabel.' verification',

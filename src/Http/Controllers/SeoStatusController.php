@@ -2,7 +2,7 @@
 
 namespace BrunosCode\TwillSeoGeo\Http\Controllers;
 
-use BrunosCode\TwillSeoGeo\Core\Status\StatusReport;
+use BrunosCode\LaravelSeoGeo\Status\StatusReport;
 use Illuminate\Contracts\View\View;
 
 class SeoStatusController

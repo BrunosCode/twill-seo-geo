@@ -7,14 +7,14 @@ use A17\Twill\Exceptions\Settings\SettingsGroupDoesNotExistException;
 use A17\Twill\Exceptions\Settings\SettingsSectionDoesNotExistException;
 use A17\Twill\Facades\TwillAppSettings;
 use A17\Twill\Models\Block;
-use BrunosCode\TwillSeoGeo\Core\Head\ConfigSiteDefaults;
-use BrunosCode\TwillSeoGeo\Core\Head\Verification;
+use BrunosCode\LaravelSeoGeo\Head\ConfigSiteDefaults;
+use BrunosCode\LaravelSeoGeo\Head\Verification;
 use Illuminate\Support\ItemNotFoundException;
 
 /**
  * The site defaults from the Twill settings section of twill-metadata
  * (seo.metadata: site_title, default_social_image, site_twitter) and the
- * organization_* fields of the package, falling back to the config
+ * fields of the package (default_description, organization_*...), falling back to the config
  * (seo-geo.features.head, seo-geo.features.structured_data.organization)
  * when the section or a value is missing.
  */
@@ -25,6 +25,11 @@ class TwillSettingsSiteDefaults extends ConfigSiteDefaults
     public function siteName(): ?string
     {
         return $this->text($this->settings()?->translatedInput('site_title')) ?? parent::siteName();
+    }
+
+    public function defaultDescription(): ?string
+    {
+        return $this->text($this->settings()?->translatedInput('default_description')) ?? parent::defaultDescription();
     }
 
     public function defaultImage(): ?string

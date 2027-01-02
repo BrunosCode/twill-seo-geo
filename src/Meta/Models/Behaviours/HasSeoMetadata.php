@@ -3,9 +3,10 @@
 namespace BrunosCode\TwillSeoGeo\Meta\Models\Behaviours;
 
 use A17\Twill\Models\Behaviors\HasMedias;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoData;
-use BrunosCode\TwillSeoGeo\Core\Head\SiteDefaults;
-use BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes;
+use BrunosCode\LaravelSeoGeo\Head\SeoData;
+use BrunosCode\LaravelSeoGeo\Head\SiteDefaults;
+use BrunosCode\LaravelSeoGeo\StructuredData\PageTypes;
+use BrunosCode\LaravelSeoGeo\Support\PlainText;
 use BrunosCode\TwillSeoGeo\Meta\Models\Metadata;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
@@ -122,7 +123,8 @@ trait HasSeoMetadata
             return null;
         }
 
-        $value = strip_tags((string) $this->{$column});
+        // The column may hold the HTML of a wysiwyg field.
+        $value = PlainText::from((string) $this->{$column});
 
         return $value === '' ? null : $value;
     }

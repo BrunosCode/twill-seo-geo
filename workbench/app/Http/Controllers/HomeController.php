@@ -2,7 +2,7 @@
 
 namespace Workbench\App\Http\Controllers;
 
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
 use BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours\SetsSeoMetadata;
 use Illuminate\Contracts\View\View;
 use Workbench\App\Models\Event;

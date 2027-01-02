@@ -1,12 +1,12 @@
 <?php
 
 use A17\Twill\Models\Media;
-use BrunosCode\TwillSeoGeo\Core\Images\ProvidesSeoImages;
-use BrunosCode\TwillSeoGeo\Core\Images\SeoImage;
-use BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry;
+use BrunosCode\LaravelSeoGeo\Images\ProvidesSeoImages;
+use BrunosCode\LaravelSeoGeo\Images\SeoImage;
+use BrunosCode\LaravelSeoGeo\Sitemap\SitemapSync;
+use BrunosCode\LaravelSeoGeo\Status\FeatureRegistry;
 use BrunosCode\TwillSeoGeo\Images\RecordImages;
 use BrunosCode\TwillSeoGeo\Meta\SeoPreview;
-use BrunosCode\TwillSeoGeo\Sitemap\SitemapSync;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Models\Article;
 use BrunosCode\TwillSeoGeo\Tests\Fixtures\Meta\Repositories\ArticleRepository;
 use BrunosCode\TwillSeoGeo\Twill\Capsules\SitemapItems\Models\SitemapItem;

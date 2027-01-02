@@ -4,8 +4,9 @@ namespace BrunosCode\TwillSeoGeo\Images;
 
 use A17\Twill\Models\Behaviors\HasMedias;
 use A17\Twill\Models\Media;
-use BrunosCode\TwillSeoGeo\Core\Images\ProvidesSeoImages;
-use BrunosCode\TwillSeoGeo\Core\Images\SeoImage;
+use BrunosCode\LaravelSeoGeo\Images\ProvidesSeoImages;
+use BrunosCode\LaravelSeoGeo\Images\RecordImages as BaseRecordImages;
+use BrunosCode\LaravelSeoGeo\Images\SeoImage;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
@@ -15,7 +16,7 @@ use Throwable;
  * one per media and role (the first crop), without the social image.
  * $seoImageRoles on the model keeps only some roles of the model itself.
  */
-class RecordImages
+class RecordImages extends BaseRecordImages
 {
     /** Roles that aren't shown on the page. */
     public const SKIPPED_ROLES = ['og_image'];
@@ -24,7 +25,7 @@ class RecordImages
     public function of(Model $record): array
     {
         if ($record instanceof ProvidesSeoImages) {
-            return $record->seoImages();
+            return parent::of($record);
         }
 
         // Read as a declared property: on an Eloquent model a missing one would be an attribute.

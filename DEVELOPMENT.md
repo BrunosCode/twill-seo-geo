@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.3+
 - Composer
 - Node.js (for the Twill asset build)
 
@@ -53,7 +53,7 @@ PHPStan also analyses `tests/Fixtures`: it checks a trait only in the context of
 
 ## CI
 
-GitHub Actions run the tests on every supported PHP × Laravel, with the lowest and the stable dependencies, plus PHPStan and Pint, which commits its fixes. `composer audit` runs on the stable dependencies only, and not on Laravel 11: it is end of life and every release has open advisories.
+GitHub Actions run the tests on every supported PHP × Laravel, with the lowest and the stable dependencies, plus PHPStan and Pint, which commits its fixes. `composer audit` runs on the stable dependencies only.
 
 ## Dependencies
 
@@ -63,52 +63,36 @@ GitHub Actions run the tests on every supported PHP × Laravel, with the lowest 
 
 ```
 src/
-├── Core/                           # No Twill here: enforced by tests/ArchTest.php
-│   ├── Status/                     # SEO checklist: Feature, BaseFeature, Check,
-│   │                               # Coverage, FeatureRegistry, StatusReport
-│   ├── Head/                       # SeoData, SeoContext, SiteDefaults, HeadFeature
-│   ├── Canonical/                  # CanonicalUrl, CanonicalFeature
-│   ├── Hreflang/                   # Hreflang (codes, x-default), HreflangFeature
-│   ├── StructuredData/             # StructuredDataGraph, ProvidesStructuredData, Schema,
-│   │                               # StructuredDataFeature
-│   ├── NotFound/                   # NotFoundLog, RecordNotFound (middleware)
-│   ├── Redirects/                  # RedirectRule, RedirectSource, RedirectResolver,
-│   │                               # LinkedUrls, HandleRedirects, RedirectProblems,
-│   │                               # NginxRedirects
-│   ├── Sitemap/                    # Linkable, SitemapEntry, SitemapSource,
-│   │                               # SitemapWriter, SitemapController
-│   ├── View/Components/Head.php    # <x-seo-geo::head />
-│   └── Robots/                     # RobotsFeature, RobotsController
 ├── Meta/                           # SEO fields: Metadata models, HasSeoMetadata,
 │                                   # HandleSeoMetadata, SeoFieldset, MetaFeature,
 │                                   # TwillSettingsSiteDefaults, SetsSeoMetadata
-├── Sitemap/                        # SitemapSync, HandleSitemap, DatabaseSitemapSource,
-│                                   # SitemapFeature, sync command
-├── Redirects/                      # DatabaseRedirectSource, RedirectsFeature, RedirectTargets,
-│                                   # RedirectChangedUrl (301 on a change of URL)
+├── Images/                         # RecordImages (Twill medias), ImagesFeature
+├── Sitemap/                        # HandleSitemap, SitemapFeature
+├── Redirects/RedirectTargets.php   # The modules a redirect can lead to
 ├── Twill/Capsules/SitemapItems/    # SEO → Sitemap: the sitemap_items module
 ├── Twill/Capsules/Redirects/       # SEO → Redirects: the redirects module
-├── NotFound/                       # DatabaseNotFoundLog, NotFoundFeature
 ├── Twill/Capsules/NotFoundUrls/    # SEO → 404: the not_found_urls module
+├── Twill/Concerns/IsTwillModule.php  # Makes a model of laravel-seo-geo one of a Twill module
 ├── Twill/Concerns/EscapesListing.php # Escaped listing cells (Twill renders them as HTML)
 ├── Http/Controllers/
 │   └── SeoStatusController.php     # Admin checklist page
-└── TwillSeoGeoServiceProvider.php  # Config, views, routes, navigation
+└── TwillSeoGeoServiceProvider.php  # Config, views, admin routes, navigation
 
 config/seo-geo.php                  # Features and models
 database/migrations/                # metadata tables (twill-metadata schema), sitemap_items, redirects, not_found_urls
-resources/views/head.blade.php      # The head tags
 resources/views/status/             # Checklist page
 resources/views/fields/             # @seoGeoFields, @seoGeoSettings
 resources/stubs/                    # Published views (seo-geo-settings)
 workbench/                          # Dev environment (orchestra/testbench)
 ```
 
-`Core` must not depend on Twill or on the rest of the package, so it can become a Laravel package of its own (`brunoscode/laravel-seo-geo`) when a project without Twill needs it.
+What doesn't need Twill is in [laravel-seo-geo](https://github.com/BrunosCode/laravel-seo-geo): the public routes and middleware, the head, the sync of the sitemap, the redirects, the 404 log. Its provider is registered by `TwillSeoGeoServiceProvider` and left out of the package discovery (`dont-discover`), because both read `config/seo-geo.php` and this package's must come first. The config file here repeats the options of `laravel-seo-geo`: when it adds one, add it here too.
+
+The models of the capsules extend those of `laravel-seo-geo` (`seo-geo.table_models`), so both work on the same rows, soft deletes included.
 
 ## Adding a feature
 
-1. Create the feature under `src/Core/<Name>/` (or outside `Core` when it needs Twill), extending `BaseFeature`.
+1. Create the feature under `src/<Name>/`, extending `BaseFeature`. When it doesn't need Twill, it belongs in `laravel-seo-geo`.
 2. Add its entry to `config/seo-geo.php`, with `enabled`, `class` and its options.
 3. Register its routes in `TwillSeoGeoServiceProvider` only when the feature is enabled.
 4. Test the behaviour and every check, passing and failing.

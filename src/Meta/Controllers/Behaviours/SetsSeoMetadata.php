@@ -2,8 +2,8 @@
 
 namespace BrunosCode\TwillSeoGeo\Meta\Controllers\Behaviours;
 
-use BrunosCode\TwillSeoGeo\Core\Head\ProvidesSeoData;
-use BrunosCode\TwillSeoGeo\Core\Head\SeoContext;
+use BrunosCode\LaravelSeoGeo\Head\ProvidesSeoData;
+use BrunosCode\LaravelSeoGeo\Head\SeoContext;
 
 /**
  * For front-end controllers: the same call as twill-metadata's SetsMetadata,

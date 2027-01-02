@@ -2,8 +2,8 @@
 
 namespace BrunosCode\TwillSeoGeo\Tests\Fixtures;
 
-use BrunosCode\TwillSeoGeo\Core\Status\BaseFeature;
-use BrunosCode\TwillSeoGeo\Core\Status\Check;
+use BrunosCode\LaravelSeoGeo\Status\BaseFeature;
+use BrunosCode\LaravelSeoGeo\Status\Check;
 
 /**
  * A per-model feature: a model implements it with HasFakeSeo and FakeSeoTrait.

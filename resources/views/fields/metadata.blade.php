@@ -5,7 +5,7 @@
     ($metadata_card_type_options, $metadata_og_type_options) still win when set.
 --}}
 @php
-    $seoGeoAdvice = new \BrunosCode\TwillSeoGeo\Core\Head\SeoAdvice((array) config('seo-geo.features.meta.lengths', []));
+    $seoGeoAdvice = new \BrunosCode\LaravelSeoGeo\Head\SeoAdvice((array) config('seo-geo.features.meta.lengths', []));
     [$seoGeoTitleMin, $seoGeoTitleMax] = $seoGeoAdvice->range('title');
     [$seoGeoDescriptionMin, $seoGeoDescriptionMax] = $seoGeoAdvice->range('description');
 @endphp
@@ -95,17 +95,17 @@
             'options' => $metadata_og_type_options ?? config('seo-geo.features.meta.og_type_options', []),
         ])
 
-        @if (isset($item) && ($seoGeoPageTypes = \BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes::choices($item)) !== [])
+        @if (isset($item) && ($seoGeoPageTypes = \BrunosCode\LaravelSeoGeo\StructuredData\PageTypes::choices($item)) !== [])
             {{-- The page type, for a model whose records pick one. --}}
             @formField('select', [
                 'name' => 'metadata[schema_type]',
                 'label' => 'Page type (structured data)',
-                'placeholder' => 'Default: '.\BrunosCode\TwillSeoGeo\Core\StructuredData\PageTypes::default($item),
+                'placeholder' => 'Default: '.\BrunosCode\LaravelSeoGeo\StructuredData\PageTypes::default($item),
                 'options' => array_map(fn ($type) => ['value' => $type, 'label' => $type], $seoGeoPageTypes),
             ])
         @endif
 
-        @if (app(\BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry::class)->isEnabled('sitemap'))
+        @if (app(\BrunosCode\LaravelSeoGeo\Status\FeatureRegistry::class)->isEnabled('sitemap'))
             {{-- The record's URLs, read only: they follow the record (HandleSitemap). --}}
             @formField('browser', [
                 'moduleName' => 'sitemapItems',
@@ -119,7 +119,7 @@
             ])
         @endif
 
-        @if (app(\BrunosCode\TwillSeoGeo\Core\Status\FeatureRegistry::class)->isEnabled('redirects'))
+        @if (app(\BrunosCode\LaravelSeoGeo\Status\FeatureRegistry::class)->isEnabled('redirects'))
             {{-- The redirects to the record, created when its URL changed. --}}
             @formField('browser', [
                 'moduleName' => 'redirects',
